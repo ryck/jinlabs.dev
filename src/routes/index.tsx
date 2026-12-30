@@ -40,7 +40,7 @@ function Home() {
         <LiquidBackground below={cta} />
         {/* Compact and centred in the space above the liquid, so the hero
             sits clear of it: tight gaps, the tagline on one line. */}
-        <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-6 pt-6 pb-2 text-center">
+        <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-6 pt-1 pb-2 text-center">
           {/* Smaller on phones, smallest on the narrowest (iPhone SE, mini),
               so the page fits on one screen */}
           <AnimatedMark className="size-20 min-[380px]:size-28 sm:size-40" />
