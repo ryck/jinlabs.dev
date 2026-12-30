@@ -378,7 +378,88 @@
   }
 }
 
+/*
+ * The mark (components/mark.tsx), on Lucide's 24-unit grid: the flask and
+ * rim draw on, the liquid rises to halfway, then waves, bobs and sends up
+ * small 人. `--i` orders the intro, 0.35s a step. (.mark-* above are the
+ * classic mark's.)
+ */
+.flask-draw {
+  /* As .mark-draw: the gap outruns the path, so no cap shows early */
+  stroke-dasharray: 1 2;
+  animation: mark-draw 0.5s cubic-bezier(0.65, 0, 0.35, 1) both;
+  animation-delay: calc(var(--i) * 0.35s);
+}
+.flask-rise {
+  transform-box: fill-box;
+  animation: flask-rise 0.8s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  animation-delay: calc(var(--i) * 0.35s);
+}
+/* The lean, from the page liquid (set by script): about the middle of the
+   surface, at LEVEL (15). */
+.flask-tilt {
+  transform-box: view-box;
+  transform-origin: 12px 15px;
+}
+.flask-bob {
+  animation: flask-bob 3.2s ease-in-out 2s infinite alternate both;
+}
+/* One wavelength (7 units) left, on a loop. */
+.flask-wave {
+  animation: flask-wave 3.6s linear infinite;
+}
+.flask-bubble {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  /* Two, taking turns, with a rest between: one up every 2.5s or so */
+  animation: flask-bubble 5s ease-in infinite;
+  animation-delay: calc(2.2s + var(--b) * 2.5s);
+}
+@keyframes flask-rise {
+  /* From the base (24 - LEVEL) */
+  from {
+    transform: translateY(9px);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes flask-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-0.5px);
+  }
+}
+@keyframes flask-wave {
+  to {
+    transform: translateX(-7px);
+  }
+}
+@keyframes flask-bubble {
+  0% {
+    transform: translateY(0) scale(0.6) rotate(-10deg);
+    opacity: 0;
+  }
+  8%,
+  34% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    transform: translateY(-4.6px) scale(1) rotate(8deg);
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .flask-draw,
+  .flask-rise,
+  .flask-bob,
+  .flask-wave,
+  .flask-bubble,
   .reveal,
   .mark-draw,
   .mark-wipe,

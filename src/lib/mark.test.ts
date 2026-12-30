@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { COLORS, JIN, markSvg } from "./mark"
+import { COLORS, FLASK, LEVEL, RIM, markSvg } from "./mark"
 
 describe("markSvg", () => {
   it("follows the OS theme by default, for the favicon", () => {
@@ -16,14 +16,12 @@ describe("markSvg", () => {
     expect(svg).toContain(`.l{stroke:${COLORS.paper}}`)
   })
 
-  it("draws 人 twice, gap then ink, in stroke order", () => {
+  it("is Lucide's flask, half full of amber", () => {
     const svg = markSvg()
-    for (const stroke of JIN) {
-      expect(svg.split(stroke.outline)).toHaveLength(3)
-    }
-    expect(svg.indexOf(COLORS.gap)).toBeLessThan(
-      svg.indexOf(`fill="${COLORS.ink}"`)
-    )
+    expect(svg).toContain(FLASK)
+    expect(svg).toContain(RIM)
+    expect(svg).toContain(`y="${LEVEL}"`)
+    expect(svg).toContain(`fill="${COLORS.amber}"`)
   })
 
   it("pads and backs icons so they are opaque and maskable", () => {
@@ -33,7 +31,7 @@ describe("markSvg", () => {
       padding: 0.25,
       size: 512,
     })
-    expect(svg).toContain('viewBox="-16 -16 96 96"')
+    expect(svg).toContain('viewBox="-6 -6 36 36"')
     expect(svg).toContain('width="512"')
     expect(svg).toContain(`fill="${COLORS.ink}"/>`)
   })
