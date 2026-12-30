@@ -18,7 +18,7 @@ export const site = {
   founded: 2012,
   country: "United Kingdom",
   countryCode: "GB",
-  tagline: "Careful front-end engineering",
+  tagline: "Thoughtful front-end engineering",
   intro: INTRO,
   description: INTRO.join(" "),
 } as const
