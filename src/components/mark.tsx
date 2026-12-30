@@ -1,14 +1,6 @@
 import { useEffect, useId, useRef, type SVGProps } from "react"
 
-import {
-  BUBBLE_JIN,
-  COLORS,
-  FLASK,
-  INSIDE,
-  LEVEL,
-  RIM,
-  STROKE,
-} from "@/lib/mark"
+import { BUBBLE_JIN, FLASK, INSIDE, LEVEL, RIM, STROKE } from "@/lib/mark"
 import { subscribeTilt } from "@/lib/tilt"
 
 type MarkProps = SVGProps<SVGSVGElement>
@@ -142,7 +134,8 @@ export function AnimatedMark(props: MarkProps) {
             </g>
           </g>
         </g>
-        <g fill={COLORS.gap}>
+        {/* The theme's ink, like the outline: white on dark, black on light */}
+        <g fill="currentColor">
           {BUBBLES.map(([x, y, size], b) => (
             <g
               key={`${x}-${y}`}
