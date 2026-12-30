@@ -1,0 +1,366 @@
+import { useEffect, useRef } from "react"
+
+/**
+ * The page as a flask: a faint amber liquid in the bottom of the main area,
+ * drawn smooth: a wash that deepens with depth, a slow shimmer through it, a
+ * fine line at the surface and the odd bubble. It rises just after the
+ * mark's own liquid, and stops at the footer, which is the flask's base.
+ *
+ * It behaves like liquid in a vessel:
+ * - With a motion sensor (phones, tablets), the surface stays level with the
+ *   ground as the device tilts, and sloshes when it is shaken.
+ * - Without one, the pointer stands in: the surface leans gently towards it,
+ *   and moving it stirs the liquid.
+ * The tilt runs through a spring, so the surface overshoots and settles.
+ *
+ * One WebGL quad, at the device's pixel density up to SCALE, so the surface
+ * line stays crisp without shading every pixel of a 3× screen. Without WebGL
+ * the page keeps its plain background; under reduced motion the liquid is
+ * drawn once, settled.
+ */
+
+/** Highest pixel density rendered: the wash is soft, only the line is fine. */
+const SCALE = 1.5
+/** Where the surface settles, as a fraction of the main area's height. */
+const LEVEL = 0.24
+/** The rise: when it starts (s after navigation, just after the mark's
+ * liquid) and how long it takes. */
+const RISE_AT = 1.2
+const RISE_FOR = 2
+/** Amber, as in the palette (#d08700). */
+const AMBER = [208 / 255, 135 / 255, 0]
+/** How strong the liquid gets at its deepest, per theme. Kept faint: it is a
+ * backdrop. */
+const ALPHA = { dark: 0.16, light: 0.2 }
+/** Steepest the surface may lean, as a slope (rise over run). */
+const MAX_TILT = 0.35
+/** How far the pointer leans the surface, at the edge of the page. */
+const POINTER_TILT = 0.035
+
+const VERTEX = `
+attribute vec2 a_pos;
+void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }
+`
+
+const FRAGMENT = `
+precision mediump float;
+uniform vec2 u_res;
+uniform float u_time;
+uniform float u_level;
+uniform float u_tilt;
+uniform float u_slosh;
+uniform vec2 u_mouse;
+uniform float u_stir;
+uniform vec3 u_color;
+uniform float u_alpha;
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x),
+             mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; }
+  return v;
+}
+
+void main() {
+  vec2 px = gl_FragCoord.xy;
+  // Height-normalised: y runs 0 (bottom) to 1 (top), x keeps the aspect
+  vec2 uv = px / u_res.y;
+  float mid = 0.5 * u_res.x / u_res.y;
+  vec2 m = u_mouse / u_res.y;
+  float t = u_time;
+
+  // The surface: level, leaning about the middle (so the volume holds), two
+  // slow swells that grow when it sloshes, and ripples from the pointer
+  float swell = 1.0 + 3.0 * u_slosh;
+  float surf = u_level
+    + u_tilt * (uv.x - mid)
+    + swell * (0.006 * sin(uv.x * 5.0 + t * 0.7) + 0.004 * sin(uv.x * 11.0 - t * 1.1));
+  float dx = abs(uv.x - m.x);
+  surf += u_stir * 0.012 * exp(-dx * 6.0) * sin(dx * 45.0 - t * 7.0);
+
+  // One pixel, in these units: the width every edge is smoothed over
+  float aa = 1.0 / u_res.y;
+  float below = surf - uv.y;
+  if (below < -2.0 * aa || u_level <= 0.0) { gl_FragColor = vec4(0.0); return; }
+
+  // The body: domain-warped noise drifting slowly, swirled around the pointer
+  vec2 q = uv * 2.4 + vec2(t * 0.025, -t * 0.04);
+  vec2 off = uv - m;
+  q += vec2(-off.y, off.x) * u_stir * exp(-dot(off, off) * 30.0) * 4.0;
+  float n = fbm(q + 1.5 * fbm(q + vec2(t * 0.06, t * 0.035)));
+
+  // A wash, faint at the top and deeper below, with the noise as a shimmer,
+  // and a fine line along the surface
+  float inside = smoothstep(-aa, aa, below);
+  float depth = clamp(below / max(u_level, 0.05), 0.0, 1.0);
+  float d = inside * (0.25 + 0.55 * depth + 0.35 * (n - 0.45));
+  d += 0.9 * (1.0 - smoothstep(0.0, 2.0 * aa, abs(below - aa)));
+
+  // Bubbles: a few columns send up a small ring now and then
+  float cols = 14.0;
+  float col = floor(uv.x * cols);
+  float r = hash(vec2(col, 7.0));
+  float by = fract(r * 13.0 + t * (0.03 + 0.04 * r)) * u_level * 1.1 - 0.02;
+  vec2 bc = vec2((col + 0.3 + 0.4 * hash(vec2(col, 3.0))) / cols, by);
+  float br = 0.008 + 0.006 * hash(vec2(col, 11.0));
+  float dist = distance(uv, bc);
+  if (r > 0.7 && bc.y < surf - 0.015) {
+    // Just a faint bright rim: a darker inside reads as a hole
+    d += 0.5 * (1.0 - smoothstep(0.0, 1.5 * aa, abs(dist - br)));
+  }
+
+  float a = clamp(d, 0.0, 1.0) * u_alpha;
+  gl_FragColor = vec4(u_color * a, a);
+}
+`
+
+function compile(gl: WebGLRenderingContext, type: number, source: string) {
+  const shader = gl.createShader(type)
+  if (!shader) return null
+  gl.shaderSource(shader, source)
+  gl.compileShader(shader)
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    console.warn(gl.getShaderInfoLog(shader))
+    return null
+  }
+  return shader
+}
+
+/** easeOutBack: the liquid overshoots a touch and settles, like the mark's. */
+const settle = (x: number) => {
+  const c = 1.2
+  return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2
+}
+
+const clamp = (v: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, v))
+
+/**
+ * The device's left-right tilt in degrees, whichever way up the screen is:
+ * `gamma` in portrait, `beta` in landscape, signed so that tipping the
+ * screen's right edge down is positive.
+ */
+function sideways(e: DeviceOrientationEvent) {
+  const angle = window.screen.orientation?.angle ?? 0
+  const beta = e.beta ?? 0
+  const gamma = e.gamma ?? 0
+  if (angle === 90) return beta
+  if (angle === 270 || angle === -90) return -beta
+  if (angle === 180) return -gamma
+  return gamma
+}
+
+/** iOS asks before sharing motion; the request must come from a tap. */
+type PermissionRequest = { requestPermission?: () => Promise<string> }
+
+export function LiquidBackground() {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    const gl = canvas?.getContext("webgl", { antialias: false, alpha: true })
+    if (!canvas || !gl) return
+
+    const vs = compile(gl, gl.VERTEX_SHADER, VERTEX)
+    const fs = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT)
+    const program = gl.createProgram()
+    if (!vs || !fs || !program) return
+    gl.attachShader(program, vs)
+    gl.attachShader(program, fs)
+    gl.linkProgram(program)
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return
+    // WebGL, not a React hook: the rule goes by the `use` prefix
+    // oxlint-disable-next-line react/hooks
+    gl.useProgram(program)
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+      gl.STATIC_DRAW
+    )
+    const pos = gl.getAttribLocation(program, "a_pos")
+    gl.enableVertexAttribArray(pos)
+    gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0)
+
+    const u = (name: string) => gl.getUniformLocation(program, name)
+    const uniforms = {
+      res: u("u_res"),
+      time: u("u_time"),
+      level: u("u_level"),
+      tilt: u("u_tilt"),
+      slosh: u("u_slosh"),
+      mouse: u("u_mouse"),
+      stir: u("u_stir"),
+      color: u("u_color"),
+      alpha: u("u_alpha"),
+    }
+    gl.uniform3fv(uniforms.color, AMBER)
+
+    // Sized to the element (the main area), not the window
+    let scale = 1
+    const resize = () => {
+      scale = Math.min(window.devicePixelRatio || 1, SCALE)
+      canvas.width = Math.max(1, Math.round(canvas.clientWidth * scale))
+      canvas.height = Math.max(1, Math.round(canvas.clientHeight * scale))
+      gl.viewport(0, 0, canvas.width, canvas.height)
+      gl.uniform2f(uniforms.res, canvas.width, canvas.height)
+    }
+    resize()
+
+    /*
+     * State. `target` is where the surface wants to lean; the spring carries
+     * `tilt` there with some overshoot, and `slosh` is how hard it is moving.
+     * `stir` builds with pointer movement or a shake and fades by itself.
+     */
+    const mouse = { x: -1000, y: -1000 }
+    let target = 0
+    let tilt = 0
+    let velocity = 0
+    let slosh = 0
+    let stir = 0
+    let sensor = false
+
+    const onPointer = (e: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect()
+      const x = (e.clientX - rect.left) * scale
+      const y = (rect.bottom - e.clientY) * scale
+      if (mouse.x > -1000) {
+        const moved = Math.hypot(x - mouse.x, y - mouse.y)
+        stir = Math.min(1, stir + (moved / scale) * 0.004)
+      }
+      mouse.x = x
+      mouse.y = y
+      // The fallback lean, until a motion sensor speaks up
+      if (!sensor) {
+        const across = (e.clientX - rect.left) / rect.width - 0.5
+        target = clamp(across * 2, -1, 1) * POINTER_TILT
+      }
+    }
+
+    const onOrientation = (e: DeviceOrientationEvent) => {
+      if (e.gamma === null && e.beta === null) return
+      sensor = true
+      // Liquid stays level with the ground: tip the screen's right edge down
+      // and the liquid runs that way, so the surface rises on the right
+      const radians = (sideways(e) * Math.PI) / 180
+      target = clamp(Math.tan(radians), -MAX_TILT, MAX_TILT)
+    }
+
+    const onMotion = (e: DeviceMotionEvent) => {
+      const a = e.acceleration
+      if (!a) return
+      const jolt = Math.hypot(a.x ?? 0, a.y ?? 0, a.z ?? 0)
+      if (jolt > 1.5) {
+        stir = Math.min(1, stir + jolt * 0.04)
+        velocity += clamp((a.x ?? 0) * 0.002, -0.02, 0.02)
+      }
+    }
+
+    let listening = false
+    const listen = () => {
+      if (listening) return
+      listening = true
+      window.addEventListener("deviceorientation", onOrientation)
+      window.addEventListener("devicemotion", onMotion)
+    }
+    const needsPermission =
+      typeof (DeviceOrientationEvent as unknown as PermissionRequest)
+        .requestPermission === "function"
+    // iOS: ask on the first tap, which is the only time it may be asked
+    const onFirstTap = () => {
+      const request = (DeviceOrientationEvent as unknown as PermissionRequest)
+        .requestPermission
+      request?.()
+        .then((answer) => answer === "granted" && listen())
+        .catch(() => {})
+    }
+    // Listen straight away: where no permission is needed (Android) events
+    // flow now, and where it is (iOS) they start once the first tap grants it.
+    // Chrome also has `requestPermission`, and resolves it without asking.
+    listen()
+    if (needsPermission) {
+      window.addEventListener("pointerdown", onFirstTap, { once: true })
+    }
+
+    const draw = (time: number, level: number) => {
+      const dark = document.documentElement.classList.contains("dark")
+      gl.uniform1f(uniforms.time, time)
+      gl.uniform1f(uniforms.level, level)
+      gl.uniform1f(uniforms.tilt, tilt)
+      gl.uniform1f(uniforms.slosh, slosh)
+      gl.uniform2f(uniforms.mouse, mouse.x, mouse.y)
+      gl.uniform1f(uniforms.stir, stir)
+      gl.uniform1f(uniforms.alpha, dark ? ALPHA.dark : ALPHA.light)
+      gl.clearColor(0, 0, 0, 0)
+      gl.clear(gl.COLOR_BUFFER_BIT)
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    }
+
+    const sized = new ResizeObserver(() => resize())
+    sized.observe(canvas)
+
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)")
+    if (still.matches) {
+      // One settled frame, redrawn only when the theme or size changes
+      const once = () => draw(0, LEVEL)
+      once()
+      const themes = new MutationObserver(once)
+      themes.observe(document.documentElement, { attributeFilter: ["class"] })
+      const onResize = new ResizeObserver(once)
+      onResize.observe(canvas)
+      return () => {
+        themes.disconnect()
+        onResize.disconnect()
+        sized.disconnect()
+        window.removeEventListener("pointerdown", onFirstTap)
+        window.removeEventListener("deviceorientation", onOrientation)
+        window.removeEventListener("devicemotion", onMotion)
+      }
+    }
+
+    let frame = 0
+    const loop = (now: number) => {
+      // The page clock, so the rise lines up with the mark's CSS animation,
+      // which starts at first paint, not at hydration
+      const t = now / 1000
+      const rise = clamp((t - RISE_AT) / RISE_FOR, 0, 1)
+
+      // A damped spring towards the target lean: it overshoots and settles
+      velocity = (velocity + (target - tilt) * 0.012) * 0.93
+      tilt += velocity
+      slosh = slosh * 0.95 + Math.min(1, Math.abs(velocity) * 40) * 0.05
+      stir *= 0.97
+
+      draw(t, LEVEL * settle(rise))
+      frame = requestAnimationFrame(loop)
+    }
+    frame = requestAnimationFrame(loop)
+
+    window.addEventListener("pointermove", onPointer, { passive: true })
+    window.addEventListener("pointerdown", onPointer, { passive: true })
+    return () => {
+      cancelAnimationFrame(frame)
+      sized.disconnect()
+      window.removeEventListener("pointermove", onPointer)
+      window.removeEventListener("pointerdown", onPointer)
+      window.removeEventListener("pointerdown", onFirstTap)
+      window.removeEventListener("deviceorientation", onOrientation)
+      window.removeEventListener("devicemotion", onMotion)
+    }
+  }, [])
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden
+      className="pointer-events-none absolute inset-0 -z-10 size-full"
+    />
+  )
+}
