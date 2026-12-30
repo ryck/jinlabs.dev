@@ -68,6 +68,8 @@ const LIFT = { up: 0.02, down: 0.08 }
 const REACH = { mouse: 4, touch: 14 }
 /** How high the Konami surge reaches, as a fraction of the main area. */
 const PARTY_LEVEL = 0.78
+/** How strongly a slosh sweeps the bubbles sideways. */
+const CARRY = 0.15
 /** How far the pointer leans the surface, at the edge of the page. */
 const POINTER_TILT = 0.035
 
@@ -599,6 +601,10 @@ export function LiquidBackground({
         time: t,
         width: across(),
         surface,
+        // They rise square to the leaning surface, and a slosh (the lean
+        // changing) sweeps them along: per frame, so ×60 for per second
+        slope: tilt,
+        carry: velocity * 60 * CARRY,
         speedUp: 1 + 8 * shake + 2 * surge,
         rate: 1 + 6 * shake + 12 * surge,
       })

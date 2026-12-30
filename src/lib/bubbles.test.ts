@@ -59,6 +59,26 @@ describe("stepBubbles", () => {
     expect(bubbles[0].pop).toBe(0)
   })
 
+  it("rises square to a tilted surface, towards its raised edge", () => {
+    const level = [bubble()]
+    const tilted = [bubble()]
+    const step = { dt: 1, time: 0, width: 1, surface: 1, rate: 0 }
+    stepBubbles(level, step)
+    stepBubbles(tilted, { ...step, slope: 0.3 })
+    expect(level[0].home).toBeCloseTo(0.5)
+    // The surface rises to the right, so up is up and to the left
+    expect(tilted[0].home).toBeCloseTo(0.5 - 0.3 * 0.02)
+  })
+
+  it("is carried by a slosh, and lost off the side", () => {
+    const bubbles = [bubble({ home: 0.95 })]
+    const step = { dt: 0.1, time: 0, width: 1, surface: 1, rate: 0 }
+    stepBubbles(bubbles, { ...step, carry: 0.2 })
+    expect(bubbles[0].home).toBeCloseTo(0.97)
+    stepBubbles(bubbles, { ...step, carry: 1 })
+    expect(bubbles).toHaveLength(0)
+  })
+
   it("lets about a third through", () => {
     let seed = 1
     const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646

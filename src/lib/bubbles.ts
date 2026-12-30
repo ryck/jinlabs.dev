@@ -90,6 +90,8 @@ export function stepBubbles(
     width,
     surface,
     ceiling = 1,
+    slope = 0,
+    carry = 0,
     speedUp = 1,
     rate = 1,
   }: {
@@ -99,6 +101,13 @@ export function stepBubbles(
     surface: number
     /** Where an escaped bubble pops: the top of the main area. */
     ceiling?: number
+    /** The surface's lean, rise over run. Bubbles rise square to it, the
+     * way that is really up, so on a tilted phone they drift towards the
+     * raised edge. */
+    slope?: number
+    /** Sideways movement of the liquid, per second, that sweeps the
+     * bubbles along with it: a slosh, a jolt. */
+    carry?: number
     speedUp?: number
     rate?: number
   },
@@ -111,17 +120,27 @@ export function stepBubbles(
       if (b.pop >= 1) bubbles.splice(i, 1)
       continue
     }
-    b.y += b.speed * speedUp * dt
+    const rise = b.speed * speedUp * dt
+    b.y += rise
+    // The surface where it is, as it leans about the middle
+    const here = surface + slope * (b.x - width / 2)
+    // Out of the liquid, the slosh no longer sweeps it along
+    const aloft = Math.min(1, Math.max(0, (b.y - here) / 0.15))
+    b.home += -slope * rise + carry * (1 - aloft) * dt
+    // Swept off either side: gone, as if it left the flask's wall
+    if (b.home < -b.r || b.home > width + b.r) {
+      bubbles.splice(i, 1)
+      continue
+    }
     // A slight wobble in the liquid; out of it, a slow sway that grows as
     // it floats clear of the surface
-    const aloft = Math.min(1, Math.max(0, (b.y - surface) / 0.15))
     b.x =
       b.home +
       0.003 * Math.sin(time * 2.2 + b.phase) +
       SWAY * aloft * Math.sin(time * 0.9 + b.phase)
     if (b.free) {
       if (b.y + b.r >= ceiling) b.pop = 0
-    } else if (b.y + b.r > surface - 0.012) {
+    } else if (b.y + b.r > here - 0.012) {
       // Clear of the waves' crests, so it never pokes out of the top
       b.pop = 0
     }
