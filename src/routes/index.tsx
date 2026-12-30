@@ -4,6 +4,7 @@ import { Fragment, useRef, type CSSProperties } from "react"
 
 import { buttonVariants } from "@/components/ui/button"
 
+import { CopyEmail } from "@/components/copy-email"
 import { LiquidBackground } from "@/components/liquid-background"
 import { AnimatedMark } from "@/components/mark"
 import { SiteShell } from "@/components/site-shell"
@@ -61,7 +62,7 @@ function Home() {
           </p>
           {/* Measured, not transformed: the liquid settles under this box,
               so the reveal moves the link inside it */}
-          <div ref={cta} className="mt-7">
+          <div ref={cta} className="relative mt-7">
             <a
               href={mailto()}
               style={reveal(WORDS.length + 3)}
@@ -70,6 +71,11 @@ function Home() {
               <MailIcon />
               {site.email}
             </a>
+            <CopyEmail
+              email={site.email}
+              style={reveal(WORDS.length + 4)}
+              className="reveal absolute top-0 left-full ml-2"
+            />
           </div>
         </div>
         {/* Room for the liquid below the button: a fifth of the screen */}
