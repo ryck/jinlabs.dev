@@ -55,7 +55,7 @@ const RISE_FOR = 2
 const AMBER = [208 / 255, 135 / 255, 0]
 /** How strong the liquid gets at its deepest, per theme. Kept faint: it is a
  * backdrop. */
-const ALPHA = { dark: 0.34, light: 0.4 }
+const ALPHA = { dark: 0.34, light: 0.55 }
 /** Steepest the surface may lean, as a slope (rise over run). */
 const MAX_TILT = 0.35
 /** How far tipping towards or away from you moves the level, as a fraction
