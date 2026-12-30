@@ -8,6 +8,7 @@ import { CopyEmail } from "@/components/copy-email"
 import { LiquidBackground } from "@/components/liquid-background"
 import { AnimatedMark } from "@/components/mark"
 import { SiteShell } from "@/components/site-shell"
+import { useMagnet } from "@/lib/magnet"
 import { mailto, site } from "@/lib/site"
 
 // Canonical per page, not in __root, as in the sibling sites.
@@ -29,6 +30,7 @@ function reveal(step: number) {
 function Home() {
   // The liquid's surface settles just under the email button
   const cta = useRef<HTMLDivElement>(null)
+  const magnet = useMagnet<HTMLAnchorElement>()
 
   return (
     <SiteShell>
@@ -63,18 +65,20 @@ function Home() {
           {/* Measured, not transformed: the liquid settles under this box,
               so the reveal moves the link inside it */}
           <div ref={cta} className="relative mt-7">
+            {/* Drawn towards a nearby cursor; its contents a little more */}
             <a
+              ref={magnet}
               href={mailto()}
               style={reveal(WORDS.length + 3)}
-              className={`reveal ${buttonVariants({ size: "lg" })}`}
+              className={`reveal [&>*]:[translate:var(--magnet-x,0)_var(--magnet-y,0)] ${buttonVariants({ size: "lg" })}`}
             >
               <MailIcon />
-              {site.email}
+              <span>{site.email}</span>
             </a>
             <CopyEmail
               email={site.email}
               style={reveal(WORDS.length + 4)}
-              className="reveal absolute top-0 left-full ml-2"
+              className="reveal absolute top-0 left-full ml-3"
             />
           </div>
         </div>
