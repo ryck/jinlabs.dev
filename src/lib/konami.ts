@@ -1,9 +1,11 @@
 /**
  * The Konami code (↑ ↑ ↓ ↓ ← → ← → B A), as an easter egg, typed through
- * TanStack Hotkeys as on ryck.dev: the page liquid surges and turns every
- * colour for a moment (components/liquid-background). The mark stays out
- * of it.
+ * TanStack Hotkeys as on ryck.dev, or swiped on a touch screen (the arrows
+ * only, lib/swipes): the page liquid surges and turns every colour for a
+ * moment (components/liquid-background). The mark stays out of it.
  */
+
+import type { Swipe } from "./swipes"
 
 export const KONAMI = [
   "ArrowUp",
@@ -17,6 +19,18 @@ export const KONAMI = [
   "B",
   "A",
 ] as const
+
+/** The code's arrows, swiped: a phone has no B or A. */
+export const KONAMI_SWIPES = [
+  "ArrowUp",
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowLeft",
+  "ArrowRight",
+] as const satisfies readonly Swipe[]
 
 /** How long the party lasts, in seconds. */
 export const PARTY_FOR = 5

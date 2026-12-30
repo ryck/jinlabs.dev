@@ -11,7 +11,8 @@ import {
   stepBubbles,
   type Bubble,
 } from "@/lib/bubbles"
-import { KONAMI, PARTY_FOR, partyEnvelope } from "@/lib/konami"
+import { KONAMI, KONAMI_SWIPES, PARTY_FOR, partyEnvelope } from "@/lib/konami"
+import { useSwipeSequence } from "@/lib/swipes"
 import { publishTilt } from "@/lib/tilt"
 
 /**
@@ -28,9 +29,9 @@ import { publishTilt } from "@/lib/tilt"
  * - Without one, the pointer stands in: the surface leans gently towards it,
  *   and moving it stirs the liquid.
  * The tilt runs through a spring, so the surface overshoots and settles.
- * Tap or click a bubble and it pops. Type the Konami code and it throws a
- * party: it surges up the page, sloshes, fizzes and runs every colour, then
- * drains back (lib/konami).
+ * Tap or click a bubble and it pops. Type the Konami code (or swipe its
+ * arrows) and it throws a party: it surges up the page, sloshes, fizzes
+ * and runs every colour, then drains back (lib/konami).
  *
  * One WebGL quad, at the device's pixel density up to SCALE, so the surface
  * line stays crisp without shading every pixel of a 3× screen. Without WebGL
@@ -248,6 +249,8 @@ export function LiquidBackground({
     timeout: 2000,
     preventDefault: false,
   })
+  // On a touch screen, the arrows are swiped
+  useSwipeSequence(KONAMI_SWIPES, () => partyRef.current?.())
 
   useEffect(() => {
     const canvas = canvasRef.current
