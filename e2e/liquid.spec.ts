@@ -1,11 +1,23 @@
 import { expect, test, type Page } from "@playwright/test"
 
-import { bubbles, liquidReady, party, stubAnalytics } from "./helpers"
+import {
+  bubbles,
+  frames,
+  LIQUID_VIEWPORT,
+  liquidReady,
+  nextFrames,
+  party,
+  stubAnalytics,
+} from "./helpers"
+
+test.use({ viewport: LIQUID_VIEWPORT })
 
 test.beforeEach(async ({ page }) => stubAnalytics(page))
 
-/** Long enough for the first bubbles to be born and rise into view. */
-const BUBBLE_WAIT = { timeout: 15_000 }
+/** Long enough for the first bubbles to be born and rise into view. The
+ * liquid moves on per frame drawn, so where it renders in software (CI)
+ * and slowly, its bubbles take that much longer. */
+const BUBBLE_WAIT = { timeout: 45_000 }
 
 /** The deepest whole bubble wholly inside the liquid: the one least likely
  * to reach the surface and pop before the test acts on it. Just-born ones,
@@ -24,9 +36,17 @@ async function deepBubble(page: Page) {
 }
 
 test("a bubble shows a hand, and pops when clicked", async ({ page }) => {
+  test.setTimeout(90_000)
   await page.goto("/")
   await liquidReady(page)
   const main = page.locator("main")
+  // How fast the liquid runs here, for the log if this fails
+  const before = await frames(page)
+  await page.waitForTimeout(1000)
+  test.info().annotations.push({
+    type: "frames per second",
+    description: String((await frames(page)) - before),
+  })
 
   // The page starts without bubbles, and the first take a few seconds to
   // rise wholly into the liquid. They keep rising as the test runs, so aim
@@ -36,6 +56,7 @@ test("a bubble shows a hand, and pops when clicked", async ({ page }) => {
       const bubble = await deepBubble(page)
       if (!bubble) return ""
       await page.mouse.move(bubble.x, bubble.y)
+      await nextFrames(page)
       return main.evaluate((el) => getComputedStyle(el).cursor)
     }, BUBBLE_WAIT)
     .toBe("pointer")
@@ -46,7 +67,7 @@ test("a bubble shows a hand, and pops when clicked", async ({ page }) => {
       const bubble = await deepBubble(page)
       if (!bubble) return false
       await page.mouse.click(bubble.x, bubble.y)
-      await page.waitForTimeout(50)
+      await nextFrames(page)
       return (await bubbles(page)).every(
         (b) => Math.hypot(b.x - bubble.x, b.y - bubble.y) > b.r + 2
       )
@@ -57,7 +78,6 @@ test("a bubble shows a hand, and pops when clicked", async ({ page }) => {
 test("typing the Konami code throws the party, then it ends", async ({
   page,
 }) => {
-  await page.clock.install()
   await page.goto("/")
   await liquidReady(page)
   for (const key of [
@@ -76,10 +96,9 @@ test("typing the Konami code throws the party, then it ends", async ({
     // oxlint-disable-next-line no-await-in-loop
     await page.keyboard.press(key)
   }
-  await page.clock.runFor(1500)
-  expect(await party(page)).toBeGreaterThan(0.5)
-  await page.clock.runFor(5000)
-  expect(await party(page)).toBe(0)
+  await expect.poll(() => party(page)).toBeGreaterThan(0.5)
+  // It lasts five seconds
+  await expect.poll(() => party(page), { timeout: 8000 }).toBe(0)
 })
 
 test("under reduced motion, nothing animates", async ({ page }) => {

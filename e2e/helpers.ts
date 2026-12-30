@@ -24,7 +24,33 @@ export function party(page: Page) {
   )
 }
 
+/** Frames the liquid has drawn so far. */
+export function frames(page: Page) {
+  return page.evaluate(() =>
+    (window as unknown as { liquidProbe: LiquidProbe }).liquidProbe.frames()
+  )
+}
+
+/** Waits for the liquid to draw `count` more frames: what it shows (the
+ * cursor, say) changes only on its next frame, which can be a while off
+ * when it renders in software. */
+export async function nextFrames(page: Page, count = 2) {
+  const now = await frames(page)
+  await page.waitForFunction(
+    (target) =>
+      (
+        window as unknown as { liquidProbe: LiquidProbe }
+      ).liquidProbe.frames() >= target,
+    now + count
+  )
+}
+
 /** Waits for the liquid to be running, with its probe in place. */
 export async function liquidReady(page: Page) {
   await page.waitForFunction(() => "liquidProbe" in window)
 }
+
+/** The liquid draws every pixel of its canvas each frame. Without a GPU, as
+ * on CI's runners, that is done in software, so its tests use a smaller
+ * page than the default 1280×720. */
+export const LIQUID_VIEWPORT = { width: 800, height: 600 }

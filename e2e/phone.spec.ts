@@ -53,12 +53,10 @@ test("swiping the Konami arrows throws the party", async ({ page }) => {
     })
   const swipe = async (dx: number, dy: number) => {
     const [x, y] = [195, 400]
+    // Start, one move and end: few events, so it stays quick (a swipe must
+    // take under 0.7s) even while the page is busy drawing in software
     await touch("touchStart", x, y)
-    // In order: a gesture is a sequence of events
-    for (let i = 1; i <= 5; i++) {
-      // oxlint-disable-next-line no-await-in-loop
-      await touch("touchMove", x + (dx * i) / 5, y + (dy * i) / 5)
-    }
+    await touch("touchMove", x + dx, y + dy)
     await touch("touchEnd")
   }
   const [up, down, left, right] = [

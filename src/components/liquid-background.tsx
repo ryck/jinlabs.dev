@@ -271,8 +271,11 @@ export type LiquidProbe = {
   /** The whole bubbles: centre and radius in CSS pixels, and whether it
    * escapes the liquid. */
   bubbles: () => { x: number; y: number; r: number; free: boolean }[]
-  /** How strong the Konami party is, 0 to 1. */
+  /** How strong the Konami party is, 0 to 1, by the clock rather than the
+   * last frame drawn, so a slow (software) renderer doesn't lag it. */
   party: () => number
+  /** Frames drawn so far. */
+  frames: () => number
 }
 
 /** iOS asks before sharing motion; the request must come from a tap. */
@@ -564,9 +567,11 @@ export function LiquidBackground({
     }
 
     let frame = 0
+    let frames = 0
     let last = 0
     let published = 0
     const loop = (now: number) => {
+      frames++
       const dt = last ? Math.min((now - last) / 1000, 0.05) : 0
       last = now
       // The page clock, so the rise lines up with the mark's CSS animation,
@@ -670,7 +675,8 @@ export function LiquidBackground({
               free: b.free,
             }))
         },
-        party: () => party,
+        party: () => partyEnvelope(performance.now() / 1000 - partyAt),
+        frames: () => frames,
       }
     }
 
