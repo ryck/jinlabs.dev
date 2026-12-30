@@ -36,6 +36,8 @@ test("the prerendered HTML carries the content and metadata", async ({
     url: "https://jinlabs.dev",
     email: EMAIL,
     foundingDate: "2012",
+    legalName: "Jinlabs Ltd",
+    address: { postalCode: "SW16 5FP" },
   })
 })
 
@@ -94,4 +96,17 @@ test("the name explains itself on hover", async ({ page }) => {
   await expect(page.locator("[data-slot=tooltip-content]")).toContainText(
     "人 /dʒɪn/ · Japanese"
   )
+})
+
+test("the copyright line shows the company details on hover", async ({
+  page,
+}) => {
+  await page.goto("/")
+  const trigger = page.getByRole("button", { name: /company details/ })
+  await expect(trigger).toHaveCSS("cursor", "help")
+  await trigger.hover()
+  const details = page.locator("[data-slot=popover-content]")
+  await expect(details).toContainText("Registered in England and Wales")
+  await expect(details).toContainText("Company No. 07928306")
+  await expect(details).toContainText("17 Jolly Mews, London, SW16 5FP")
 })

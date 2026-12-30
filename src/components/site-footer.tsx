@@ -1,7 +1,12 @@
-import { HeartIcon } from "lucide-react"
+import { CircleLetterCIcon, HeartIcon } from "lucide-react"
 
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 import { textLink } from "@/lib/link"
-import { site } from "@/lib/site"
+import { registeredOffice, site } from "@/lib/site"
 
 /** The build year: the page is prerendered, so it is fixed at build time. */
 const YEAR = new Date().getFullYear()
@@ -48,7 +53,39 @@ export function SiteFooter() {
         </span>
 
         <span>
-          © {site.founded}–{YEAR} Jinlabs Ltd
+          {/*
+            The copyright line is the trigger for the company details a UK company's
+            website must show: behind it rather than on a line of their own,
+            so the page still fits on a phone's screen. It opens on hover,
+            and on tap or click where there is no hover.
+          */}
+          <Popover>
+            <PopoverTrigger
+              openOnHover
+              delay={100}
+              closeDelay={200}
+              aria-label={`© ${site.founded}–${YEAR} ${site.company.name}: company details`}
+              className="relative cursor-help rounded-sm transition-colors after:absolute after:-inset-y-2 after:content-[''] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background focus-visible:outline-none data-popup-open:text-foreground"
+            >
+              <CircleLetterCIcon
+                size={12}
+                aria-hidden
+                className="inline-block align-[-0.1em]"
+              />{" "}
+              {site.founded}–{YEAR} {site.company.name}
+            </PopoverTrigger>
+            <PopoverContent
+              side="top"
+              align="end"
+              sideOffset={8}
+              className="w-auto gap-1 font-mono text-xs whitespace-nowrap"
+            >
+              <p>Registered in {site.company.registeredIn}</p>
+              <p>Company No. {site.company.number}</p>
+              <p className="mt-1">Registered office:</p>
+              <p>{registeredOffice}</p>
+            </PopoverContent>
+          </Popover>
         </span>
       </div>
     </footer>

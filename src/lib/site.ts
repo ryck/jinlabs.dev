@@ -21,7 +21,27 @@ export const site = {
   tagline: "Thoughtful front-end engineering",
   intro: INTRO,
   description: INTRO.join(" "),
+  /** What the Companies (Trading Disclosures) Regulations 2008 require on a
+   * company's website: registered name, number, place of registration and
+   * registered office. */
+  company: {
+    name: "Jinlabs Ltd",
+    number: "07928306",
+    registeredIn: "England and Wales",
+    office: {
+      street: "17 Jolly Mews",
+      locality: "London",
+      postcode: "SW16 5FP",
+    },
+  },
 } as const
+
+/** The registered office on one line. */
+export const registeredOffice = [
+  site.company.office.street,
+  site.company.office.locality,
+  site.company.office.postcode,
+].join(", ")
 
 /** The contact link, with a subject so the message is easy to spot. */
 export function mailto(email: string = site.email, subject = "Hello, Jinlabs") {
@@ -34,12 +54,19 @@ export function organizationJsonLd() {
     "@context": "https://schema.org",
     "@type": "Organization",
     name: "Jinlabs",
+    legalName: site.company.name,
     url: site.url,
     logo: `${site.url}/icon-512.png`,
     email: site.email,
     description: site.description,
     foundingDate: String(site.founded),
-    address: { "@type": "PostalAddress", addressCountry: site.countryCode },
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: site.company.office.street,
+      addressLocality: site.company.office.locality,
+      postalCode: site.company.office.postcode,
+      addressCountry: site.countryCode,
+    },
     areaServed: "Worldwide",
   }
 }
