@@ -1,5 +1,14 @@
 import { useEffect, useRef, type RefObject } from "react"
 
+import {
+  MAX_BUBBLES,
+  packBubbles,
+  popAt,
+  seedBubbles,
+  stepBubbles,
+  type Bubble,
+} from "@/lib/bubbles"
+
 /**
  * The page as a flask: a faint amber liquid in the bottom of the main area,
  * drawn smooth: a wash that deepens with depth, a slow shimmer through it, a
@@ -11,6 +20,7 @@ import { useEffect, useRef, type RefObject } from "react"
  *   ground as the device tilts side to side, surges up and back as it tips
  *   towards or away from you, and sloshes, fizzes and lags behind a jolt
  *   when it is shaken.
+ * Tap or click a bubble and it pops.
  * - Without one, the pointer stands in: the surface leans gently towards it,
  *   and moving it stirs the liquid.
  * The tilt runs through a spring, so the surface overshoots and settles.
@@ -61,7 +71,9 @@ uniform float u_slosh;
 uniform vec2 u_mouse;
 uniform float u_stir;
 uniform float u_shake;
-uniform float u_fizz;
+// Each bubble: x, y, radius, and how far through popping (0 when whole);
+// an empty slot has radius 0
+uniform vec4 u_bubbles[${MAX_BUBBLES}];
 uniform vec3 u_color;
 uniform float u_alpha;
 
@@ -115,20 +127,29 @@ void main() {
   float d = inside * (0.25 + 0.55 * depth + 0.35 * (n - 0.45));
   d += 0.9 * (1.0 - smoothstep(0.0, 2.0 * aa, abs(below - aa)));
 
-  // Bubbles: a few columns send up a small ring now and then
-  float cols = 14.0;
-  float col = floor(uv.x * cols);
-  float r = hash(vec2(col, 7.0));
-  // Their clock runs faster while the liquid is shaken: it fizzes
-  float by = fract(r * 13.0 + u_fizz * (0.03 + 0.04 * r)) * u_level * 1.1 - 0.02;
-  vec2 bc = vec2((col + 0.3 + 0.4 * hash(vec2(col, 3.0))) / cols, by);
-  float br = 0.01 + 0.008 * hash(vec2(col, 11.0));
-  float dist = distance(uv, bc);
-  if (r > 0.7 - 0.35 * u_shake && bc.y < surf - 0.015) {
-    // Empty inside, with a clear rim: the liquid is faint enough that the
-    // gap reads as a bubble, and the rim keeps it from reading as a hole
-    d *= mix(0.1, 1.0, smoothstep(br - aa, br + aa, dist));
-    d += 0.8 * (1.0 - smoothstep(0.0, 1.5 * aa, abs(dist - br)));
+  for (int i = 0; i < ${MAX_BUBBLES}; i++) {
+    vec4 b = u_bubbles[i];
+    if (b.z <= 0.0) continue;
+    float dist = distance(uv, b.xy);
+    if (dist > b.z * 4.0) continue;
+    if (b.w <= 0.0) {
+      // Whole: empty inside, with a clear rim. The liquid is faint enough
+      // that the gap reads as a bubble, and the rim keeps it from a hole
+      d *= mix(0.1, 1.0, smoothstep(b.z - aa, b.z + aa, dist));
+      d += 0.8 * (1.0 - smoothstep(0.0, 1.5 * aa, abs(dist - b.z)));
+    } else {
+      // Popping: the ring swells and fades as the liquid closes in, and
+      // six droplets fly out
+      float fade = 1.0 - b.w;
+      float rr = b.z * (1.0 + 0.8 * b.w);
+      d *= mix(mix(0.1, 1.0, b.w), 1.0, smoothstep(rr - aa, rr + aa, dist));
+      d += 0.8 * fade * (1.0 - smoothstep(0.0, 1.5 * aa, abs(dist - rr)));
+      vec2 o = uv - b.xy;
+      float spoke = floor((atan(o.y, o.x) - 0.3) / 1.0472 + 0.5) * 1.0472 + 0.3;
+      vec2 drop = b.xy + vec2(cos(spoke), sin(spoke)) * b.z * (1.2 + 1.8 * b.w);
+      float dr = (1.0 + fade) * aa;
+      d += 0.9 * fade * (1.0 - smoothstep(dr - aa, dr + aa, distance(uv, drop)));
+    }
   }
 
   float a = clamp(d, 0.0, 1.0) * u_alpha;
@@ -241,7 +262,7 @@ export function LiquidBackground({
       mouse: u("u_mouse"),
       stir: u("u_stir"),
       shake: u("u_shake"),
-      fizz: u("u_fizz"),
+      bubbles: u("u_bubbles"),
       color: u("u_color"),
       alpha: u("u_alpha"),
     }
@@ -292,7 +313,10 @@ export function LiquidBackground({
     let slosh = 0
     let stir = 0
     let shake = 0
-    let fizz = 0
+    let bubbles: Bubble[] = []
+    const packed = new Float32Array(MAX_BUBBLES * 4)
+    /** The canvas's width in shader units (heights). */
+    const across = () => canvas.width / canvas.height
     let lift = 0
     let liftVelocity = 0
     let pitch: number | null = null
@@ -309,10 +333,25 @@ export function LiquidBackground({
       }
       mouse.x = x
       mouse.y = y
+      // A tap on a bubble pops it, unless it was meant for a link or button
+      const control = (e.target as Element | null)?.closest?.("a, button")
+      if (e.type === "pointerdown" && !control) {
+        const reach = (e.pointerType === "mouse" ? 4 : 14) * scale
+        const hit = popAt(
+          bubbles,
+          x / canvas.height,
+          y / canvas.height,
+          reach / canvas.height
+        )
+        if (hit) {
+          stir = Math.min(1, stir + 0.2)
+          navigator.vibrate?.(8)
+        }
+      }
       // The fallback lean, until a motion sensor speaks up
       if (!sensor) {
-        const across = (e.clientX - rect.left) / rect.width - 0.5
-        target = clamp(across * 2, -1, 1) * POINTER_TILT
+        const offset = (e.clientX - rect.left) / rect.width - 0.5
+        target = clamp(offset * 2, -1, 1) * POINTER_TILT
       }
     }
 
@@ -384,7 +423,7 @@ export function LiquidBackground({
       gl.uniform2f(uniforms.mouse, mouse.x, mouse.y)
       gl.uniform1f(uniforms.stir, stir)
       gl.uniform1f(uniforms.shake, shake)
-      gl.uniform1f(uniforms.fizz, fizz)
+      gl.uniform4fv(uniforms.bubbles, packBubbles(bubbles, packed))
       gl.uniform1f(uniforms.alpha, dark ? ALPHA.dark : ALPHA.light)
       gl.clearColor(0, 0, 0, 0)
       gl.clear(gl.COLOR_BUFFER_BIT)
@@ -397,6 +436,7 @@ export function LiquidBackground({
     const still = window.matchMedia("(prefers-reduced-motion: reduce)")
     if (still.matches) {
       // One settled frame, redrawn only when the theme or size changes
+      bubbles = seedBubbles(across(), level)
       const once = () => draw(0, level)
       once()
       const themes = new MutationObserver(once)
@@ -415,7 +455,10 @@ export function LiquidBackground({
     }
 
     let frame = 0
+    let last = 0
     const loop = (now: number) => {
+      const dt = last ? Math.min((now - last) / 1000, 0.05) : 0
+      last = now
       // The page clock, so the rise lines up with the mark's CSS animation,
       // which starts at first paint, not at hydration
       const t = now / 1000
@@ -427,7 +470,6 @@ export function LiquidBackground({
       slosh = slosh * 0.95 + Math.min(1, Math.abs(velocity) * 40) * 0.05
       stir *= 0.97
       shake *= 0.965
-      fizz += (1 + 8 * shake) / 60
 
       // Tipping: the gap between where the device is and where it has been
       // lately. Lying it back (away from you) spreads the liquid up the
@@ -442,7 +484,17 @@ export function LiquidBackground({
       lift = clamp(lift + liftVelocity, -LIFT.down, LIFT.up)
       slosh = Math.max(slosh, Math.min(1, Math.abs(liftVelocity) * 60))
 
-      draw(t, (level + lift) * settle(rise))
+      const surface = (level + lift) * settle(rise)
+      // Shaken, they fizz: born faster and rising faster
+      stepBubbles(bubbles, {
+        dt,
+        time: t,
+        width: across(),
+        surface,
+        speedUp: 1 + 8 * shake,
+        rate: 1 + 6 * shake,
+      })
+      draw(t, surface)
       frame = requestAnimationFrame(loop)
     }
     frame = requestAnimationFrame(loop)

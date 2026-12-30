@@ -1,0 +1,130 @@
+/**
+ * The bubbles in the page's liquid, kept here rather than made up in the
+ * shader so that a tap can find one and pop it. Units are the shader's:
+ * height-normalised, y from 0 at the bottom of the liquid upwards.
+ *
+ * Bubbles are born at the bottom, rise with a slight wobble, and pop when
+ * they reach the surface or are tapped. A pop takes POP_FOR seconds: the
+ * ring swells and fades and a spray of droplets flies out (drawn by the
+ * shader from `pop`, 0 to 1).
+ */
+
+/** The most alive at once: the shader has this many slots. */
+export const MAX_BUBBLES = 16
+/** How long a pop lasts, in seconds. */
+export const POP_FOR = 0.35
+/** Bubbles born per second for each unit of width (one screen height). */
+const BIRTHS = 0.35
+
+export type Bubble = {
+  /** Where it was born across, and where it is now, with the wobble. */
+  home: number
+  x: number
+  y: number
+  r: number
+  /** Rise speed, per second. */
+  speed: number
+  phase: number
+  /** Null while it is whole; 0 to 1 while it pops. */
+  pop: number | null
+}
+
+type Random = () => number
+
+function born(width: number, y: number, random: Random): Bubble {
+  const home = 0.02 + random() * Math.max(0, width - 0.04)
+  return {
+    home,
+    x: home,
+    y,
+    r: 0.01 + random() * 0.008,
+    speed: 0.012 + random() * 0.018,
+    phase: random() * Math.PI * 2,
+    pop: null,
+  }
+}
+
+/** A few bubbles already on their way up, for a still frame. */
+export function seedBubbles(
+  width: number,
+  surface: number,
+  random: Random = Math.random
+) {
+  const count = Math.min(MAX_BUBBLES, Math.round(width * 4))
+  return Array.from({ length: count }, () =>
+    born(width, random() * surface * 0.85, random)
+  )
+}
+
+/**
+ * Moves the bubbles on by `dt` seconds: they rise (faster by `speedUp`
+ * when shaken), wobble, pop at the `surface`, and new ones are born at
+ * `rate` times the usual pace. Changes `bubbles` in place.
+ */
+export function stepBubbles(
+  bubbles: Bubble[],
+  {
+    dt,
+    time,
+    width,
+    surface,
+    speedUp = 1,
+    rate = 1,
+  }: {
+    dt: number
+    time: number
+    width: number
+    surface: number
+    speedUp?: number
+    rate?: number
+  },
+  random: Random = Math.random
+) {
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    const b = bubbles[i]
+    if (b.pop !== null) {
+      b.pop += dt / POP_FOR
+      if (b.pop >= 1) bubbles.splice(i, 1)
+      continue
+    }
+    b.y += b.speed * speedUp * dt
+    b.x = b.home + 0.003 * Math.sin(time * 2.2 + b.phase)
+    // Clear of the waves' crests, so a bubble never pokes out of the top
+    if (b.y + b.r > surface - 0.012) b.pop = 0
+  }
+  const births = BIRTHS * width * rate * dt
+  if (bubbles.length < MAX_BUBBLES && random() < births) {
+    const b = born(width, 0, random)
+    b.y = -b.r
+    bubbles.push(b)
+  }
+}
+
+/**
+ * Pops the whole bubble nearest (x, y), if one is within `reach` of its
+ * edge. Returns whether one popped.
+ */
+export function popAt(bubbles: Bubble[], x: number, y: number, reach = 0) {
+  let nearest: Bubble | null = null
+  let best = Infinity
+  for (const b of bubbles) {
+    if (b.pop !== null) continue
+    const gap = Math.hypot(b.x - x, b.y - y) - b.r
+    if (gap <= reach && gap < best) {
+      best = gap
+      nearest = b
+    }
+  }
+  if (nearest) nearest.pop = 0
+  return nearest !== null
+}
+
+/** Writes the bubbles into the shader's slots: x, y, r, pop (0 if whole);
+ * an empty slot has r = 0. */
+export function packBubbles(bubbles: Bubble[], out: Float32Array) {
+  out.fill(0)
+  bubbles.slice(0, MAX_BUBBLES).forEach((b, i) => {
+    out.set([b.x, b.y, b.r, b.pop ?? 0], i * 4)
+  })
+  return out
+}
