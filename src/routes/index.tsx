@@ -41,7 +41,9 @@ function Home() {
         {/* Compact and centred in the space above the liquid, so the hero
             sits clear of it: tight gaps, the tagline on one line. */}
         <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-6 pt-6 pb-2 text-center">
-          <AnimatedMark className="size-32 sm:size-40" />
+          {/* Smaller on phones, smallest on the narrowest (iPhone SE, mini),
+              so the page fits on one screen */}
+          <AnimatedMark className="size-20 min-[380px]:size-28 sm:size-40" />
           {/* One line from `sm` up, sized to the viewport so it fits; phones
               wrap it, balanced. */}
           <h1 className="mt-7 font-heading text-[2rem] leading-tight font-medium tracking-tight text-balance sm:text-[clamp(2rem,4.6vw,3rem)] sm:whitespace-nowrap">
@@ -87,8 +89,9 @@ function Home() {
             />
           </div>
         </div>
-        {/* Room for the liquid below the button: a fifth of the screen */}
-        <div aria-hidden className="h-[20svh] shrink-0" />
+        {/* Room for the liquid below the button: a tenth of the screen on
+            phones, so it all fits, a fifth above */}
+        <div aria-hidden className="h-[10svh] shrink-0 sm:h-[20svh]" />
       </main>
     </SiteShell>
   )
