@@ -100,6 +100,19 @@ export function stepBubbles(
   }
 }
 
+/** Fills every free slot with a new bubble somewhere below the surface: a
+ * burst, for the Konami party. */
+export function burstBubbles(
+  bubbles: Bubble[],
+  width: number,
+  surface: number,
+  random: Random = Math.random
+) {
+  while (bubbles.length < MAX_BUBBLES) {
+    bubbles.push(born(width, random() * surface * 0.7, random))
+  }
+}
+
 /**
  * The whole bubble nearest (x, y), if one is within `reach` of its edge:
  * what a click there would pop, and so where the cursor shows a hand.

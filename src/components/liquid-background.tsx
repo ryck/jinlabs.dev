@@ -1,7 +1,9 @@
+import { useHotkey } from "@tanstack/react-hotkeys"
 import { useEffect, useRef, type RefObject } from "react"
 
 import {
   bubbleAt,
+  burstBubbles,
   MAX_BUBBLES,
   packBubbles,
   popAt,
@@ -9,6 +11,7 @@ import {
   stepBubbles,
   type Bubble,
 } from "@/lib/bubbles"
+import { KONAMI, PARTY_FOR, partyEnvelope } from "@/lib/konami"
 import { publishTilt } from "@/lib/tilt"
 
 /**
@@ -22,10 +25,12 @@ import { publishTilt } from "@/lib/tilt"
  *   ground as the device tilts side to side, surges up and back as it tips
  *   towards or away from you, and sloshes, fizzes and lags behind a jolt
  *   when it is shaken.
- * Tap or click a bubble and it pops.
  * - Without one, the pointer stands in: the surface leans gently towards it,
  *   and moving it stirs the liquid.
  * The tilt runs through a spring, so the surface overshoots and settles.
+ * Tap or click a bubble and it pops. Type the Konami code and it throws a
+ * party: it surges up the page, sloshes, fizzes and runs every colour, then
+ * drains back (lib/konami).
  *
  * One WebGL quad, at the device's pixel density up to SCALE, so the surface
  * line stays crisp without shading every pixel of a 3× screen. Without WebGL
@@ -58,6 +63,8 @@ const LIFT = { up: 0.02, down: 0.08 }
 /** How far past a bubble's edge a click (mouse) or tap (finger) still hits
  * it, in CSS pixels: bubbles are small and fingers are not. */
 const REACH = { mouse: 4, touch: 14 }
+/** How high the Konami surge reaches, as a fraction of the main area. */
+const PARTY_LEVEL = 0.78
 /** How far the pointer leans the surface, at the edge of the page. */
 const POINTER_TILT = 0.035
 
@@ -81,6 +88,8 @@ uniform float u_shake;
 uniform vec4 u_bubbles[${MAX_BUBBLES}];
 uniform vec3 u_color;
 uniform float u_alpha;
+// The Konami party, 0 to 1: how far the amber gives way to a rainbow
+uniform float u_party;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -157,8 +166,11 @@ void main() {
     }
   }
 
-  float a = clamp(d, 0.0, 1.0) * u_alpha;
-  gl_FragColor = vec4(u_color * a, a);
+  // The party: bands of every colour, sweeping across and down the liquid
+  vec3 rainbow = 0.5 + 0.5 * cos(6.2832 * (uv.x * 0.4 - t * 0.3 + depth * 0.5 + vec3(0.0, 0.33, 0.67)));
+  vec3 color = mix(u_color, rainbow, u_party);
+  float a = clamp(d, 0.0, 1.0) * u_alpha * (1.0 + 0.5 * u_party);
+  gl_FragColor = vec4(color * a, a);
 }
 `
 
@@ -229,6 +241,13 @@ export function LiquidBackground({
   below?: RefObject<HTMLElement | null>
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  /** Starts the party; set by the effect once the liquid is running. */
+  const partyRef = useRef<(() => void) | null>(null)
+  // The arrows still scroll the page while it is typed
+  useHotkey(KONAMI, () => partyRef.current?.(), {
+    timeout: 2000,
+    preventDefault: false,
+  })
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -270,6 +289,7 @@ export function LiquidBackground({
       bubbles: u("u_bubbles"),
       color: u("u_color"),
       alpha: u("u_alpha"),
+      party: u("u_party"),
     }
     gl.uniform3fv(uniforms.color, AMBER)
 
@@ -327,6 +347,11 @@ export function LiquidBackground({
     let pitch: number | null = null
     let pitchSlow: number | null = null
     let sensor = false
+    /** When the Konami party started, on the page clock (s); and how strong
+     * its colour is now. */
+    let partyAt = -Infinity
+    let party = 0
+    let drained = true
     /** The mouse is over the page, and not over a link or button: only then
      * does a bubble under it show a hand. */
     let hovering = false
@@ -437,6 +462,7 @@ export function LiquidBackground({
       gl.uniform1f(uniforms.shake, shake)
       gl.uniform4fv(uniforms.bubbles, packBubbles(bubbles, packed))
       gl.uniform1f(uniforms.alpha, dark ? ALPHA.dark : ALPHA.light)
+      gl.uniform1f(uniforms.party, party)
       gl.clearColor(0, 0, 0, 0)
       gl.clear(gl.COLOR_BUFFER_BIT)
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
@@ -445,17 +471,48 @@ export function LiquidBackground({
     const sized = new ResizeObserver(onLayout)
     sized.observe(canvas)
 
+    // The party also tells the mark, through a class on <html>; typed again
+    // mid-party, it starts over
+    const root = document.documentElement
+    let partyEnds = 0
+    const flagParty = () => {
+      root.classList.remove("konami")
+      void root.offsetWidth
+      root.classList.add("konami")
+      clearTimeout(partyEnds)
+      partyEnds = window.setTimeout(
+        () => root.classList.remove("konami"),
+        PARTY_FOR * 1000
+      )
+    }
+
     const still = window.matchMedia("(prefers-reduced-motion: reduce)")
     if (still.matches) {
-      // One settled frame, redrawn only when the theme or size changes
+      // One settled frame, redrawn only when the theme or size changes. The
+      // party is only its colour, fading in and out, without the surge
       bubbles = seedBubbles(across(), level)
       const once = () => draw(0, level)
       once()
+      let fade = 0
+      const fading = (now: number) => {
+        party = partyEnvelope(now / 1000 - partyAt)
+        once()
+        fade = party > 0 ? requestAnimationFrame(fading) : 0
+      }
+      partyRef.current = () => {
+        flagParty()
+        partyAt = performance.now() / 1000
+        if (!fade) fade = requestAnimationFrame(fading)
+      }
       const themes = new MutationObserver(once)
       themes.observe(document.documentElement, { attributeFilter: ["class"] })
       const onResize = new ResizeObserver(once)
       onResize.observe(canvas)
       return () => {
+        partyRef.current = null
+        cancelAnimationFrame(fade)
+        clearTimeout(partyEnds)
+        root.classList.remove("konami")
         themes.disconnect()
         onResize.disconnect()
         sized.disconnect()
@@ -502,15 +559,28 @@ export function LiquidBackground({
       lift = clamp(lift + liftVelocity, -LIFT.down, LIFT.up)
       slosh = Math.max(slosh, Math.min(1, Math.abs(liftVelocity) * 60))
 
-      const surface = (level + lift) * settle(rise)
-      // Shaken, they fizz: born faster and rising faster
+      // The party: the level surges up the page and drains back, choppy
+      // all the while, with a slosh each way as it turns
+      const surge = partyEnvelope(t - partyAt)
+      party = surge
+      if (surge > 0) {
+        shake = Math.max(shake, 0.45 * surge)
+        if (drained && t - partyAt > PARTY_FOR * 0.68) {
+          drained = false
+          velocity -= 0.05
+        }
+      }
+      const boost = surge * Math.max(0, PARTY_LEVEL - level)
+      const surface = (level + lift + boost) * settle(rise)
+      // Shaken, they fizz: born faster and rising faster. As the party
+      // drains, the bubbles left above the surface pop in a cascade
       stepBubbles(bubbles, {
         dt,
         time: t,
         width: across(),
         surface,
-        speedUp: 1 + 8 * shake,
-        rate: 1 + 6 * shake,
+        speedUp: 1 + 8 * shake + 2 * surge,
+        rate: 1 + 6 * shake + 12 * surge,
       })
       // The hand: checked every frame, as bubbles rise under a still mouse
       const over =
@@ -530,6 +600,16 @@ export function LiquidBackground({
     }
     frame = requestAnimationFrame(loop)
 
+    partyRef.current = () => {
+      flagParty()
+      partyAt = performance.now() / 1000
+      drained = true
+      velocity += 0.07
+      shake = 1
+      burstBubbles(bubbles, across(), level)
+      navigator.vibrate?.([30, 40, 30])
+    }
+
     const onLeave = () => {
       hovering = false
     }
@@ -538,6 +618,9 @@ export function LiquidBackground({
     document.documentElement.addEventListener("pointerleave", onLeave)
     return () => {
       cancelAnimationFrame(frame)
+      partyRef.current = null
+      clearTimeout(partyEnds)
+      root.classList.remove("konami")
       document.documentElement.removeEventListener("pointerleave", onLeave)
       if (area) area.style.cursor = ""
       sized.disconnect()

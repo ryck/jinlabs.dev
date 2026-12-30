@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   bubbleAt,
+  burstBubbles,
   MAX_BUBBLES,
   POP_FOR,
   packBubbles,
@@ -52,6 +53,15 @@ describe("stepBubbles", () => {
     expect(full).toHaveLength(MAX_BUBBLES)
     stepBubbles(full, step, () => 0)
     expect(full.length).toBeLessThanOrEqual(MAX_BUBBLES)
+  })
+})
+
+describe("burstBubbles", () => {
+  it("fills every slot, below the surface", () => {
+    const bubbles = [bubble()]
+    burstBubbles(bubbles, 2, 0.5)
+    expect(bubbles).toHaveLength(MAX_BUBBLES)
+    expect(bubbles.every((b) => b.y < 0.5)).toBe(true)
   })
 })
 

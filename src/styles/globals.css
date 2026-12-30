@@ -454,7 +454,69 @@
   }
 }
 
+/*
+ * The Konami party (lib/konami): while <html> has .konami, for PARTY_FOR
+ * (5s), the flask shakes and its liquid surges up and runs every colour.
+ * `translate` and `rotate`, so they compose with the lean and the bob.
+ */
+.konami .flask-party {
+  animation: flask-shake 0.09s ease-in-out 10 alternate;
+}
+.konami .flask-tilt {
+  animation: flask-surge 5s ease-in-out both;
+}
+.konami .flask-wave {
+  animation:
+    flask-wave 1.2s linear infinite,
+    flask-rainbow 1.5s linear infinite;
+}
+@keyframes flask-shake {
+  from {
+    translate: -2px 0;
+    rotate: -3deg;
+  }
+  to {
+    translate: 2px 0;
+    rotate: 3deg;
+  }
+}
+@keyframes flask-surge {
+  12%,
+  68% {
+    translate: 0 -5px;
+  }
+}
+@keyframes flask-rainbow {
+  0%,
+  100% {
+    fill: #f43f5e;
+  }
+  17% {
+    fill: #f59e0b;
+  }
+  33% {
+    fill: #84cc16;
+  }
+  50% {
+    fill: #06b6d4;
+  }
+  67% {
+    fill: #6366f1;
+  }
+  83% {
+    fill: #d946ef;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  /* The party keeps its colour, without the motion */
+  .konami .flask-party,
+  .konami .flask-tilt {
+    animation: none;
+  }
+  .konami .flask-wave {
+    animation: flask-rainbow 3s linear infinite;
+  }
   .flask-draw,
   .flask-rise,
   .flask-bob,

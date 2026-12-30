@@ -101,7 +101,12 @@ export function AnimatedMark(props: MarkProps) {
   )
 
   return (
-    <svg viewBox="0 0 24 24" aria-hidden {...props}>
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden
+      {...props}
+      className={`flask-party ${props.className ?? ""}`}
+    >
       <clipPath id={inside}>
         <path d={INSIDE} />
       </clipPath>
