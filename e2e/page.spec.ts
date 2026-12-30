@@ -86,3 +86,12 @@ test("the copy button copies the address and says so", async ({
   await expect(page.locator("output")).toHaveText("Copied")
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(EMAIL)
 })
+
+test("the name explains itself on hover", async ({ page }) => {
+  await page.goto("/")
+  await page.getByRole("link", { name: "jinlabs", exact: true }).hover()
+  // Base UI's tooltip popup carries no tooltip role
+  await expect(page.locator("[data-slot=tooltip-content]")).toContainText(
+    "人 /dʒɪn/ · Japanese"
+  )
+})
