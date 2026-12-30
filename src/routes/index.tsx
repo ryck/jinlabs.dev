@@ -60,7 +60,12 @@ function Home() {
             style={reveal(WORDS.length + 1)}
             className="reveal mt-4 max-w-lg text-base leading-relaxed text-pretty text-muted-foreground"
           >
-            {site.description}
+            {site.intro[0]}
+            {/* Left out on phones, so the page fits on one screen */}
+            <span className="hidden sm:inline">
+              {" "}
+              {site.intro[1]} {site.intro[2]}
+            </span>
           </p>
           {/* Measured, not transformed: the liquid settles under this box,
               so the reveal moves the link inside it */}

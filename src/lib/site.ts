@@ -1,4 +1,12 @@
 /** Canonical names, links and copy, so nothing drifts between the page, meta and OG card. */
+/** The description, in its three sentences: on phones the page shows only
+ * the first, so it all fits on one screen. */
+const INTRO = [
+  "Jinlabs Ltd is a UK-based software consultancy, established in 2012, specialising in front-end engineering and React.",
+  "It builds websites, web applications and the tools behind them.",
+  "Got a project in mind? Say hello.",
+] as const
+
 export const site = {
   name: "jinlabs",
   /** Split for the wordmark: the tail takes the brand colour. */
@@ -11,8 +19,8 @@ export const site = {
   country: "United Kingdom",
   countryCode: "GB",
   tagline: "Careful front-end engineering",
-  description:
-    "Jinlabs Ltd is a UK-based software consultancy, established in 2012, specialising in front-end engineering and React. It builds websites, web applications and the tools behind them. Got a project in mind? Say hello.",
+  intro: INTRO,
+  description: INTRO.join(" "),
 } as const
 
 /** The contact link, with a subject so the message is easy to spot. */
