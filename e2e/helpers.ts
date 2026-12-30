@@ -45,6 +45,14 @@ export async function nextFrames(page: Page, count = 2) {
   )
 }
 
+/** How many frames the liquid draws in a second, here: for failure
+ * messages, as it runs slowly where it renders in software. */
+export async function frameRate(page: Page) {
+  const before = await frames(page)
+  await page.waitForTimeout(1000)
+  return (await frames(page)) - before
+}
+
 /** Waits for the liquid to be running, with its probe in place. */
 export async function liquidReady(page: Page) {
   await page.waitForFunction(() => "liquidProbe" in window)

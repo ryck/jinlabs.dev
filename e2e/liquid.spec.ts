@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test"
 
 import {
   bubbles,
-  frames,
+  frameRate,
   LIQUID_VIEWPORT,
   liquidReady,
   nextFrames,
@@ -40,38 +40,38 @@ test("a bubble shows a hand, and pops when clicked", async ({ page }) => {
   await page.goto("/")
   await liquidReady(page)
   const main = page.locator("main")
-  // How fast the liquid runs here, for the log if this fails
-  const before = await frames(page)
-  await page.waitForTimeout(1000)
-  test.info().annotations.push({
-    type: "frames per second",
-    description: String((await frames(page)) - before),
-  })
+  const fps = `liquid at ${await frameRate(page)} frames a second`
 
   // The page starts without bubbles, and the first take a few seconds to
   // rise wholly into the liquid. They keep rising as the test runs, so aim
   // afresh until the hand shows
   await expect
-    .poll(async () => {
-      const bubble = await deepBubble(page)
-      if (!bubble) return ""
-      await page.mouse.move(bubble.x, bubble.y)
-      await nextFrames(page)
-      return main.evaluate((el) => getComputedStyle(el).cursor)
-    }, BUBBLE_WAIT)
+    .poll(
+      async () => {
+        const bubble = await deepBubble(page)
+        if (!bubble) return ""
+        await page.mouse.move(bubble.x, bubble.y)
+        await nextFrames(page)
+        return main.evaluate((el) => getComputedStyle(el).cursor)
+      },
+      { ...BUBBLE_WAIT, message: `a bubble shows a hand (${fps})` }
+    )
     .toBe("pointer")
 
   // Click one, and it is gone from where it was
   await expect
-    .poll(async () => {
-      const bubble = await deepBubble(page)
-      if (!bubble) return false
-      await page.mouse.click(bubble.x, bubble.y)
-      await nextFrames(page)
-      return (await bubbles(page)).every(
-        (b) => Math.hypot(b.x - bubble.x, b.y - bubble.y) > b.r + 2
-      )
-    }, BUBBLE_WAIT)
+    .poll(
+      async () => {
+        const bubble = await deepBubble(page)
+        if (!bubble) return false
+        await page.mouse.click(bubble.x, bubble.y)
+        await nextFrames(page)
+        return (await bubbles(page)).every(
+          (b) => Math.hypot(b.x - bubble.x, b.y - bubble.y) > b.r + 2
+        )
+      },
+      { ...BUBBLE_WAIT, message: `a clicked bubble pops (${fps})` }
+    )
     .toBe(true)
 })
 
@@ -96,7 +96,10 @@ test("typing the Konami code throws the party, then it ends", async ({
     // oxlint-disable-next-line no-await-in-loop
     await page.keyboard.press(key)
   }
-  await expect.poll(() => party(page)).toBeGreaterThan(0.5)
+  const fps = `liquid at ${await frameRate(page)} frames a second`
+  await expect
+    .poll(() => party(page), { message: `the party starts (${fps})` })
+    .toBeGreaterThan(0.5)
   // It lasts five seconds
   await expect.poll(() => party(page), { timeout: 8000 }).toBe(0)
 })

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-import { liquidReady, party, stubAnalytics } from "./helpers"
+import { frameRate, liquidReady, party, stubAnalytics } from "./helpers"
 
 // A phone, in the installed Chrome: touch, and the visible area of an
 // iPhone 13 with Safari's bars
@@ -70,5 +70,8 @@ test("swiping the Konami arrows throws the party", async ({ page }) => {
     // oxlint-disable-next-line no-await-in-loop
     await swipe(dx, dy)
   }
-  await expect.poll(() => party(page)).toBeGreaterThan(0)
+  const fps = `liquid at ${await frameRate(page)} frames a second`
+  await expect
+    .poll(() => party(page), { message: `the party starts (${fps})` })
+    .toBeGreaterThan(0)
 })
