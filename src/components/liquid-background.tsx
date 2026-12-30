@@ -471,21 +471,6 @@ export function LiquidBackground({
     const sized = new ResizeObserver(onLayout)
     sized.observe(canvas)
 
-    // The party also tells the mark, through a class on <html>; typed again
-    // mid-party, it starts over
-    const root = document.documentElement
-    let partyEnds = 0
-    const flagParty = () => {
-      root.classList.remove("konami")
-      void root.offsetWidth
-      root.classList.add("konami")
-      clearTimeout(partyEnds)
-      partyEnds = window.setTimeout(
-        () => root.classList.remove("konami"),
-        PARTY_FOR * 1000
-      )
-    }
-
     const still = window.matchMedia("(prefers-reduced-motion: reduce)")
     if (still.matches) {
       // One settled frame, redrawn only when the theme or size changes. The
@@ -500,7 +485,6 @@ export function LiquidBackground({
         fade = party > 0 ? requestAnimationFrame(fading) : 0
       }
       partyRef.current = () => {
-        flagParty()
         partyAt = performance.now() / 1000
         if (!fade) fade = requestAnimationFrame(fading)
       }
@@ -511,8 +495,6 @@ export function LiquidBackground({
       return () => {
         partyRef.current = null
         cancelAnimationFrame(fade)
-        clearTimeout(partyEnds)
-        root.classList.remove("konami")
         themes.disconnect()
         onResize.disconnect()
         sized.disconnect()
@@ -601,7 +583,6 @@ export function LiquidBackground({
     frame = requestAnimationFrame(loop)
 
     partyRef.current = () => {
-      flagParty()
       partyAt = performance.now() / 1000
       drained = true
       velocity += 0.07
@@ -619,8 +600,6 @@ export function LiquidBackground({
     return () => {
       cancelAnimationFrame(frame)
       partyRef.current = null
-      clearTimeout(partyEnds)
-      root.classList.remove("konami")
       document.documentElement.removeEventListener("pointerleave", onLeave)
       if (area) area.style.cursor = ""
       sized.disconnect()

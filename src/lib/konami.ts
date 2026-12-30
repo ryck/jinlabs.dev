@@ -1,8 +1,8 @@
 /**
  * The Konami code (↑ ↑ ↓ ↓ ← → ← → B A), as an easter egg, typed through
  * TanStack Hotkeys as on ryck.dev: the page liquid surges and turns every
- * colour for a moment (components/liquid-background), and the mark joins in
- * through the `konami` class on <html> (globals.css).
+ * colour for a moment (components/liquid-background). The mark stays out
+ * of it.
  */
 
 export const KONAMI = [

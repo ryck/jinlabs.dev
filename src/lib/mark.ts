@@ -52,11 +52,14 @@ export function wave(level = LEVEL, from = -14, to = 42) {
   return `${d} V40 H${from} Z`
 }
 
-/** The animated mark's bubbles, small 人: where each starts and how tall. */
+/** The animated mark's bubbles, like the page liquid's: empty, with a rim,
+ * and a small 人 inside. Where each starts, and its radius. */
 export const BUBBLES = [
-  [9, 20.3, 2.5],
-  [15, 20.5, 2.8],
+  [9, 20.3, 1.3],
+  [15, 20.5, 1.45],
 ] as const
+/** How tall a bubble's 人 is, against the bubble's radius. */
+export const JIN_IN_BUBBLE = 1.1
 
 /** A bubble's 人, as SVG paths placed at (x, y), `size` units tall. */
 export function bubbleTransform(x: number, y: number, size: number) {

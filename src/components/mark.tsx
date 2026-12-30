@@ -4,6 +4,7 @@ import {
   BUBBLE_JIN,
   BUBBLES,
   bubbleTransform,
+  JIN_IN_BUBBLE,
   FLASK,
   INSIDE,
   LEVEL,
@@ -56,13 +57,56 @@ export function MarkIcon(props: MarkProps) {
 
 const WAVE = wave()
 
-function Bubble({ x, y, size }: { x: number; y: number; size: number }) {
+/** A bubble as in the page liquid: a gap in the liquid, the page showing
+ * through, with a fine rim; and a small 人 in it. Both in the theme's ink:
+ * white on dark, black on light. */
+/** The droplets a pop throws out, as in the page liquid: six, evenly
+ * round, starting a little off the upright. */
+const DROPLETS = Array.from({ length: 6 }, (_, i) => {
+  const angle = 0.3 + (i * Math.PI) / 3
+  return { x: Math.cos(angle), y: Math.sin(angle) }
+})
+/** How far the droplets fly, against the bubble's radius. */
+const DROPLET_REACH = 2.2
+
+function Bubble({ x, y, r }: { x: number; y: number; r: number }) {
   return (
-    <g transform={bubbleTransform(x, y, size)}>
-      {BUBBLE_JIN.outlines.map((d) => (
-        <path key={d} d={d} />
+    <>
+      {/* The bubble itself, gone the moment it pops */}
+      <g className="flask-bubble-body">
+        <circle cx={x} cy={y} r={r} fill="var(--background)" />
+        <g transform={bubbleTransform(x, y, r * JIN_IN_BUBBLE)}>
+          {BUBBLE_JIN.outlines.map((d) => (
+            <path key={d} d={d} />
+          ))}
+        </g>
+      </g>
+      {/* Its rim, which swells and fades as it pops */}
+      <circle
+        className="flask-bubble-ring"
+        cx={x}
+        cy={y}
+        r={r}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={0.3}
+      />
+      {DROPLETS.map((d) => (
+        <circle
+          key={`${d.x}-${d.y}`}
+          className="flask-bubble-drop"
+          cx={x}
+          cy={y}
+          r={0.22}
+          style={
+            {
+              "--dx": `${(d.x * r * DROPLET_REACH).toFixed(2)}px`,
+              "--dy": `${(-d.y * r * DROPLET_REACH).toFixed(2)}px`,
+            } as React.CSSProperties
+          }
+        />
       ))}
-    </g>
+    </>
   )
 }
 
@@ -101,12 +145,7 @@ export function AnimatedMark(props: MarkProps) {
   )
 
   return (
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden
-      {...props}
-      className={`flask-party ${props.className ?? ""}`}
-    >
+    <svg viewBox="0 0 24 24" aria-hidden {...props}>
       <clipPath id={inside}>
         <path d={INSIDE} />
       </clipPath>
@@ -122,13 +161,13 @@ export function AnimatedMark(props: MarkProps) {
         </g>
         {/* The theme's ink, like the outline: white on dark, black on light */}
         <g fill="currentColor">
-          {BUBBLES.map(([x, y, size], b) => (
+          {BUBBLES.map(([x, y, r], b) => (
             <g
               key={`${x}-${y}`}
               className="flask-bubble"
               style={{ "--b": b } as React.CSSProperties}
             >
-              <Bubble x={x} y={y} size={size} />
+              <Bubble x={x} y={y} r={r} />
             </g>
           ))}
         </g>
