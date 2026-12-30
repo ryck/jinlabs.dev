@@ -43,6 +43,12 @@ import { publishTilt } from "@/lib/tilt"
 
 /** Highest pixel density rendered: the wash is soft, only the line is fine. */
 const SCALE = 1.5
+/** The density under automation (the browser tests): CI's runners have no
+ * GPU and shade every pixel in software, at a couple of frames a second at
+ * full size, too slow for the page to keep up with typed keys or swipes. A
+ * quarter of the pixels each way keeps it running; the tests check what
+ * the liquid does, not how it looks. */
+const TEST_SCALE = 0.25
 /** Where the surface settles, as a fraction of the main area's height, when
  * there is no element to settle under. */
 const LEVEL = 0.24
@@ -355,7 +361,9 @@ export function LiquidBackground({
         canvas.style.top = `${-Math.round(above)}px`
         canvas.style.height = `calc(100% + ${Math.round(above)}px)`
       }
-      scale = Math.min(window.devicePixelRatio || 1, SCALE)
+      scale = navigator.webdriver
+        ? TEST_SCALE
+        : Math.min(window.devicePixelRatio || 1, SCALE)
       canvas.width = Math.max(1, Math.round(canvas.clientWidth * scale))
       canvas.height = Math.max(1, Math.round(canvas.clientHeight * scale))
       gl.viewport(0, 0, canvas.width, canvas.height)
