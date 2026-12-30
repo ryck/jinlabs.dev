@@ -47,7 +47,7 @@ describe("stepBubbles", () => {
     expect(bubbles).toHaveLength(0)
   })
 
-  it("breaks through the surface when free, and pops at the ceiling", () => {
+  it("breaks through the surface when free, and is gone past the top", () => {
     const bubbles = [bubble({ y: 0.28, free: true })]
     const step = { dt: 0.01, time: 0, width: 1, surface: 0.3, rate: 0 }
     stepBubbles(bubbles, step)
@@ -55,8 +55,11 @@ describe("stepBubbles", () => {
     stepBubbles(bubbles, { ...step, dt: 10 })
     expect(bubbles[0].y).toBeGreaterThan(0.3)
     expect(bubbles[0].pop).toBeNull()
-    stepBubbles(bubbles, { ...step, dt: 40, ceiling: 1 })
-    expect(bubbles[0].pop).toBe(0)
+    stepBubbles(bubbles, { ...step, dt: 26, ceiling: 1 })
+    expect(bubbles[0].y + bubbles[0].r).toBeGreaterThan(1)
+    expect(bubbles[0].pop).toBeNull()
+    stepBubbles(bubbles, { ...step, dt: 10, ceiling: 1 })
+    expect(bubbles).toHaveLength(0)
   })
 
   it("rises square to a tilted surface, towards its raised edge", () => {

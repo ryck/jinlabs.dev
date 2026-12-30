@@ -20,7 +20,7 @@ import { publishTilt } from "@/lib/tilt"
  * The page as a flask: a faint amber liquid in the bottom of the main area,
  * drawn smooth: a wash that deepens with depth, a slow shimmer through it, a
  * fine line at the surface and the odd bubble, some of which break through
- * and float up to pop under the header. It rises just after the mark's own
+ * and float up behind the header and off the page. It rises just after the mark's own
  * liquid, and stops at the footer, which is the flask's base.
  *
  * It behaves like liquid in a vessel:
@@ -331,9 +331,18 @@ export function LiquidBackground({
     }
     gl.uniform3fv(uniforms.color, AMBER)
 
-    // Sized to the element (the main area), not the window
+    // Sized to the main area, and reaching up behind the header to the top
+    // of the page, so escaped bubbles float on until they leave it
     let scale = 1
     const resize = () => {
+      const main = canvas.parentElement
+      if (main) {
+        const above = main.getBoundingClientRect().top + window.scrollY
+        // A canvas does not stretch between top and bottom: give it the
+        // main area's height plus what lies above it
+        canvas.style.top = `${-Math.round(above)}px`
+        canvas.style.height = `calc(100% + ${Math.round(above)}px)`
+      }
       scale = Math.min(window.devicePixelRatio || 1, SCALE)
       canvas.width = Math.max(1, Math.round(canvas.clientWidth * scale))
       canvas.height = Math.max(1, Math.round(canvas.clientHeight * scale))
@@ -358,7 +367,7 @@ export function LiquidBackground({
     }
     window.addEventListener("resize", onLayout)
     // Web fonts can move the button once they load
-    void document.fonts?.ready.then(measure)
+    void document.fonts?.ready.then(onLayout)
 
     /*
      * State. `target` is where the surface wants to lean; the spring carries
@@ -661,7 +670,7 @@ export function LiquidBackground({
     <canvas
       ref={canvasRef}
       aria-hidden
-      className="pointer-events-none absolute inset-0 -z-10 size-full"
+      className="pointer-events-none absolute inset-x-0 top-0 -z-10 size-full"
     />
   )
 }

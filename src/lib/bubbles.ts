@@ -5,10 +5,10 @@
  *
  * Bubbles are born at the bottom, rise with a slight wobble, and pop when
  * they reach the surface or are tapped. Some (ESCAPE) break through the
- * surface instead and float on up, swaying, until they touch the top of the
- * page's main area, under the header, and pop there. A pop takes POP_FOR seconds: the
- * ring swells and fades and a spray of droplets flies out (drawn by the
- * shader from `pop`, 0 to 1).
+ * surface instead and float on up, swaying, behind the header and off the
+ * top of the page, where they are dropped without a pop. A pop takes
+ * POP_FOR seconds: the ring swells and fades and a spray of droplets flies
+ * out (drawn by the shader from `pop`, 0 to 1).
  */
 
 /** The most alive at once: the shader has this many slots. */
@@ -99,7 +99,8 @@ export function stepBubbles(
     time: number
     width: number
     surface: number
-    /** Where an escaped bubble pops: the top of the main area. */
+    /** The top of the drawing area: an escaped bubble wholly above it is
+     * gone. */
     ceiling?: number
     /** The surface's lean, rise over run. Bubbles rise square to it, the
      * way that is really up, so on a tilted phone they drift towards the
@@ -139,7 +140,7 @@ export function stepBubbles(
       0.003 * Math.sin(time * 2.2 + b.phase) +
       SWAY * aloft * Math.sin(time * 0.9 + b.phase)
     if (b.free) {
-      if (b.y + b.r >= ceiling) b.pop = 0
+      if (b.y - b.r >= ceiling) bubbles.splice(i, 1)
     } else if (b.y + b.r > here - 0.012) {
       // Clear of the waves' crests, so it never pokes out of the top
       b.pop = 0
