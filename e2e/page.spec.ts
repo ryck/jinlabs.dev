@@ -1,0 +1,88 @@
+import { AxeBuilder } from "@axe-core/playwright"
+import { expect, test } from "@playwright/test"
+
+import { stubAnalytics } from "./helpers"
+
+const TITLE = "Jinlabs — Thoughtful front-end engineering"
+const EMAIL = "info@jinlabs.dev"
+
+test.beforeEach(async ({ page }) => stubAnalytics(page))
+
+test("the prerendered HTML carries the content and metadata", async ({
+  request,
+}) => {
+  const html = await (await request.get("/")).text()
+  expect(html).toContain(`<title>${TITLE}</title>`)
+  // The heading's words are spans, for the reveal
+  const [, heading] = /<h1[^>]*>(.*?)<\/h1>/s.exec(html) ?? []
+  expect(heading?.replace(/<[^>]+>/g, "")).toBe(
+    "Thoughtful front-end engineering"
+  )
+  expect(html).toContain(`href="mailto:${EMAIL}?subject=Hello%2C%20Jinlabs"`)
+  expect(html).toContain('<link rel="canonical" href="https://jinlabs.dev"')
+  expect(html).toContain(
+    'property="og:image" content="https://jinlabs.dev/og.gif"'
+  )
+  expect(html).toContain(
+    'property="og:video" content="https://jinlabs.dev/og.mp4"'
+  )
+
+  const [, json] =
+    /<script type="application\/ld\+json"[^>]*>(.*?)<\/script>/s.exec(html) ??
+    []
+  expect(JSON.parse(json ?? "{}")).toMatchObject({
+    "@type": "Organization",
+    name: "Jinlabs",
+    url: "https://jinlabs.dev",
+    email: EMAIL,
+    foundingDate: "2012",
+  })
+})
+
+for (const colorScheme of ["dark", "light"] as const) {
+  test.describe(`${colorScheme} theme`, () => {
+    test.use({ colorScheme })
+
+    test("loads without errors", async ({ page }) => {
+      const errors: string[] = []
+      page.on("pageerror", (error) => errors.push(error.message))
+      page.on("console", (message) => {
+        if (message.type() === "error") errors.push(message.text())
+      })
+      await page.goto("/")
+      await expect(page).toHaveTitle(TITLE)
+      await page.waitForLoadState("networkidle")
+      expect(errors).toEqual([])
+    })
+
+    test("has no accessibility violations", async ({ page }) => {
+      await page.goto("/")
+      // Once the intro has played, so nothing is caught mid-fade
+      await page.waitForTimeout(3000)
+      const { violations } = await new AxeBuilder({ page }).analyze()
+      expect(violations.map(({ id, help }) => `${id}: ${help}`)).toEqual([])
+    })
+  })
+}
+
+test("the theme toggle switches and remembers", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" })
+  await page.goto("/")
+  const html = page.locator("html")
+  await expect(html).toHaveClass(/dark/)
+  await page.getByRole("button", { name: "Toggle theme" }).click()
+  await expect(html).not.toHaveClass(/dark/)
+  await page.reload()
+  await expect(html).not.toHaveClass(/dark/)
+})
+
+test("the copy button copies the address and says so", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"])
+  await page.goto("/")
+  await page.getByRole("button", { name: `Copy ${EMAIL}` }).click()
+  await expect(page.locator("output")).toHaveText("Copied")
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(EMAIL)
+})

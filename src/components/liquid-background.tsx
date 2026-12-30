@@ -266,6 +266,15 @@ function sideways(e: DeviceOrientationEvent) {
   return gamma
 }
 
+/** What the liquid shows the browser tests, on `window.liquidProbe`. */
+export type LiquidProbe = {
+  /** The whole bubbles: centre and radius in CSS pixels, and whether it
+   * escapes the liquid. */
+  bubbles: () => { x: number; y: number; r: number; free: boolean }[]
+  /** How strong the Konami party is, 0 to 1. */
+  party: () => number
+}
+
 /** iOS asks before sharing motion; the request must come from a tap. */
 type PermissionRequest = { requestPermission?: () => Promise<string> }
 
@@ -644,6 +653,27 @@ export function LiquidBackground({
       navigator.vibrate?.([30, 40, 30])
     }
 
+    // For the browser tests (e2e/), which can't see into the canvas: where
+    // the whole bubbles are, in CSS pixels, and how strong the party is.
+    // Only in a browser driven by automation
+    const probe = window as unknown as { liquidProbe?: LiquidProbe }
+    if (navigator.webdriver) {
+      probe.liquidProbe = {
+        bubbles: () => {
+          const box = canvas.getBoundingClientRect()
+          return bubbles
+            .filter((b) => b.pop === null)
+            .map((b) => ({
+              x: box.left + b.x * box.height,
+              y: box.bottom - b.y * box.height,
+              r: b.r * box.height,
+              free: b.free,
+            }))
+        },
+        party: () => party,
+      }
+    }
+
     const onLeave = () => {
       hovering = false
     }
@@ -653,6 +683,7 @@ export function LiquidBackground({
     return () => {
       cancelAnimationFrame(frame)
       partyRef.current = null
+      delete probe.liquidProbe
       document.documentElement.removeEventListener("pointerleave", onLeave)
       if (area) area.style.cursor = ""
       sized.disconnect()

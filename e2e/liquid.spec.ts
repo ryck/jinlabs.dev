@@ -1,0 +1,96 @@
+import { expect, test, type Page } from "@playwright/test"
+
+import { bubbles, liquidReady, party, stubAnalytics } from "./helpers"
+
+test.beforeEach(async ({ page }) => stubAnalytics(page))
+
+/** Long enough for the first bubbles to be born and rise into view. */
+const BUBBLE_WAIT = { timeout: 15_000 }
+
+/** The deepest whole bubble wholly inside the liquid: the one least likely
+ * to reach the surface and pop before the test acts on it. Just-born ones,
+ * still partly under the footer's edge, are left out. */
+async function deepBubble(page: Page) {
+  const bottom = await page
+    .locator("main")
+    .evaluate((main) => main.getBoundingClientRect().bottom)
+  const whole = (await bubbles(page)).filter(
+    (b) => !b.free && b.y + b.r < bottom - 4
+  )
+  return whole.reduce<(typeof whole)[number] | undefined>(
+    (deepest, b) => (!deepest || b.y > deepest.y ? b : deepest),
+    undefined
+  )
+}
+
+test("a bubble shows a hand, and pops when clicked", async ({ page }) => {
+  await page.goto("/")
+  await liquidReady(page)
+  const main = page.locator("main")
+
+  // The page starts without bubbles, and the first take a few seconds to
+  // rise wholly into the liquid. They keep rising as the test runs, so aim
+  // afresh until the hand shows
+  await expect
+    .poll(async () => {
+      const bubble = await deepBubble(page)
+      if (!bubble) return ""
+      await page.mouse.move(bubble.x, bubble.y)
+      return main.evaluate((el) => getComputedStyle(el).cursor)
+    }, BUBBLE_WAIT)
+    .toBe("pointer")
+
+  // Click one, and it is gone from where it was
+  await expect
+    .poll(async () => {
+      const bubble = await deepBubble(page)
+      if (!bubble) return false
+      await page.mouse.click(bubble.x, bubble.y)
+      await page.waitForTimeout(50)
+      return (await bubbles(page)).every(
+        (b) => Math.hypot(b.x - bubble.x, b.y - bubble.y) > b.r + 2
+      )
+    }, BUBBLE_WAIT)
+    .toBe(true)
+})
+
+test("typing the Konami code throws the party, then it ends", async ({
+  page,
+}) => {
+  await page.clock.install()
+  await page.goto("/")
+  await liquidReady(page)
+  for (const key of [
+    "ArrowUp",
+    "ArrowUp",
+    "ArrowDown",
+    "ArrowDown",
+    "ArrowLeft",
+    "ArrowRight",
+    "ArrowLeft",
+    "ArrowRight",
+    "b",
+    "a",
+  ]) {
+    // One after another, as the code is a sequence
+    // oxlint-disable-next-line no-await-in-loop
+    await page.keyboard.press(key)
+  }
+  await page.clock.runFor(1500)
+  expect(await party(page)).toBeGreaterThan(0.5)
+  await page.clock.runFor(5000)
+  expect(await party(page)).toBe(0)
+})
+
+test("under reduced motion, nothing animates", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.goto("/")
+  await page.waitForTimeout(500)
+  const running = await page.evaluate(
+    () =>
+      document.getAnimations().filter((a) => a.playState === "running").length
+  )
+  expect(running).toBe(0)
+  // And the liquid is drawn once, without its running loop
+  expect(await page.evaluate(() => "liquidProbe" in window)).toBe(false)
+})

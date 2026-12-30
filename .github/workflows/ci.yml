@@ -29,3 +29,6 @@ jobs:
       - run: pnpm test
 
       - run: pnpm build
+
+      # Browser tests against the build, in the runner's own Chrome
+      - run: pnpm test:e2e

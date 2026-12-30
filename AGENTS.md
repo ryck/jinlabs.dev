@@ -8,5 +8,6 @@ Landing page for Jinlabs, served at https://jinlabs.dev (jinlabs.com will redire
 - The classic mark (big flask, brush 人 submerged) is kept, unused, in `src/lib/mark-classic.ts` and `src/components/mark-classic.tsx` (`.mark-*` styles). Don't delete it.
 - Copy and links live in `src/lib/site.ts`.
 - Navigating elements are links: use `buttonVariants` on `<Link>`/`<a>`.
-- Before committing: `pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build`.
+- Before committing: `pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e`.
+- `pnpm test:e2e` runs the Playwright tests in `e2e/` against the production build, in the installed Chrome (as on ryck.dev); CI runs them too. They can't see into the liquid's canvas, so under automation (`navigator.webdriver`) the liquid exposes `window.liquidProbe` (bubble positions, party strength): keep it in step if the bubbles change.
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`). Commits and PRs are authored by the owner alone: no `Co-Authored-By` trailers and no "Generated with" lines.
