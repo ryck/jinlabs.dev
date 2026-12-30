@@ -5,17 +5,45 @@
  * - logo.svg and favicon.svg: the outline follows the OS theme by media query
  * - apple-touch-icon.png, icon-192.png, icon-512.png: the dark mark on ink,
  *   opaque, padded to the maskable safe zone
+ * - og.gif and og.mp4: the animated Open Graph card (scripts/og.ts), played
+ *   once. The video is the same frames, for apps that only animate
+ *   `og:video` (Telegram). Both open on the finished card, which is all some
+ *   sites (X) show, then fade out, play the intro, and stop on the finished
+ *   card.
  *
- * Run after changing the mark: `pnpm images`. Needs Playwright's Chromium.
+ * Run after changing the mark or the copy: `pnpm images`. Needs Playwright's
+ * Chromium and ffmpeg on PATH.
  */
-import { writeFileSync } from "node:fs"
-import { dirname, resolve } from "node:path"
+import { execFileSync } from "node:child_process"
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
 
 import { COLORS, markSvg } from "../src/lib/mark.ts"
+import { OG, ogHtml, SETTLED } from "./og.ts"
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), "../public")
+
+/** The card's frames per second, and how long each part of the loop runs. */
+const FPS = 15
+const HOLD = 1.2
+const FADE = 0.4
+
+const count = (seconds: number) => Math.round(seconds * FPS)
+
+/** The frames as (clock time, curtain): the finished card held still, a
+ * fade out, then the intro from the start to the finished card. */
+function timeline() {
+  const frames: [number, number][] = []
+  for (let i = 0; i < count(HOLD); i++) frames.push([SETTLED, 0])
+  for (let i = 0; i < count(FADE); i++) {
+    frames.push([SETTLED, (i + 1) / count(FADE)])
+  }
+  for (let i = 0; i <= count(SETTLED); i++) frames.push([i / FPS, 0])
+  return frames
+}
 
 const svg = markSvg()
 writeFileSync(resolve(PUBLIC, "logo.svg"), `${svg}\n`)
@@ -44,6 +72,56 @@ try {
       await page.locator("svg").screenshot({ path: resolve(PUBLIC, file) })
     })
   )
+
+  const og = await browser.newPage({ viewport: OG })
+  await og.setContent(ogHtml())
+  await og.evaluate(() => document.fonts.ready)
+  const dir = mkdtempSync(join(tmpdir(), "og-"))
+  try {
+    for (const [index, [time, curtain]] of timeline().entries()) {
+      // Every animation paused at the same moment on the one clock
+      // oxlint-disable-next-line no-await-in-loop -- frames are in order
+      await og.evaluate(
+        ([ms, cover]) => {
+          for (const a of document.getAnimations()) {
+            a.pause()
+            a.currentTime = ms
+          }
+          document.body.style.setProperty("--curtain", String(cover))
+        },
+        [time * 1000, curtain] as const
+      )
+      const file = join(dir, `${String(index).padStart(4, "0")}.png`)
+      // oxlint-disable-next-line no-await-in-loop -- frames are in order
+      await og.screenshot({ path: file })
+    }
+    const input = ["-v", "error", "-y", "-framerate", String(FPS)]
+    const frames = ["-i", join(dir, "%04d.png")]
+    execFileSync("ffmpeg", [
+      ...input,
+      ...frames,
+      "-vf",
+      "split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=5",
+      // Played once: it stops on the finished card
+      "-loop",
+      "-1",
+      resolve(PUBLIC, "og.gif"),
+    ])
+    execFileSync("ffmpeg", [
+      ...input,
+      ...frames,
+      "-c:v",
+      "libx264",
+      "-pix_fmt",
+      "yuv420p",
+      "-movflags",
+      "+faststart",
+      "-an",
+      resolve(PUBLIC, "og.mp4"),
+    ])
+  } finally {
+    rmSync(dir, { recursive: true })
+  }
 } finally {
   await browser.close()
 }

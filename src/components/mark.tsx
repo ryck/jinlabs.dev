@@ -1,6 +1,16 @@
 import { useEffect, useId, useRef, type SVGProps } from "react"
 
-import { BUBBLE_JIN, FLASK, INSIDE, LEVEL, RIM, STROKE } from "@/lib/mark"
+import {
+  BUBBLE_JIN,
+  BUBBLES,
+  bubbleTransform,
+  FLASK,
+  INSIDE,
+  LEVEL,
+  RIM,
+  STROKE,
+  wave,
+} from "@/lib/mark"
 import { subscribeTilt } from "@/lib/tilt"
 
 type MarkProps = SVGProps<SVGSVGElement>
@@ -44,41 +54,12 @@ export function MarkIcon(props: MarkProps) {
   )
 }
 
-/*
- * The liquid with a gently waving surface, for the animated mark: a row of
- * soft crests at the liquid line, wide enough to slide one wavelength to the
- * left and loop seamlessly (`.flask-wave`), and deep enough to fill the flask
- * when it tilts. The static mark keeps a flat line.
- */
-const WAVELENGTH = 7
-const AMPLITUDE = 0.25
-
-function wave(level: number, from = -14, to = 42) {
-  const half = WAVELENGTH / 2
-  let d = `M${from} ${level} q${half / 2} ${-AMPLITUDE} ${half} 0`
-  for (let x = from + half; x < to; x += half) d += ` t${half} 0`
-  return `${d} V40 H${from} Z`
-}
-
-const WAVE = wave(LEVEL)
-
-/**
- * The bubbles: small 人, rising from near the base and fading out before the
- * surface, on a loop. Where each starts (x, y) and how tall it is.
- */
-const BUBBLES = [
-  [9, 20.3, 2.5],
-  [15, 20.5, 2.8],
-] as const
+const WAVE = wave()
 
 function Bubble({ x, y, size }: { x: number; y: number; size: number }) {
-  const { outlines, centre, height } = BUBBLE_JIN
-  const scale = size / height
   return (
-    <g
-      transform={`translate(${x} ${y}) scale(${scale}) translate(${-centre.x} ${-centre.y})`}
-    >
-      {outlines.map((d) => (
+    <g transform={bubbleTransform(x, y, size)}>
+      {BUBBLE_JIN.outlines.map((d) => (
         <path key={d} d={d} />
       ))}
     </g>

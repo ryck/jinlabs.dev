@@ -37,6 +37,33 @@ export const BUBBLE_JIN = {
   height: 31.54,
 } as const
 
+/*
+ * The animated mark's liquid: a row of soft crests at the liquid line, wide
+ * enough to slide one wavelength left and loop seamlessly, and deep enough
+ * to fill the flask when it tilts. The static mark keeps a flat line.
+ */
+export const WAVELENGTH = 7
+const AMPLITUDE = 0.25
+
+export function wave(level = LEVEL, from = -14, to = 42) {
+  const half = WAVELENGTH / 2
+  let d = `M${from} ${level} q${half / 2} ${-AMPLITUDE} ${half} 0`
+  for (let x = from + half; x < to; x += half) d += ` t${half} 0`
+  return `${d} V40 H${from} Z`
+}
+
+/** The animated mark's bubbles, small 人: where each starts and how tall. */
+export const BUBBLES = [
+  [9, 20.3, 2.5],
+  [15, 20.5, 2.8],
+] as const
+
+/** A bubble's 人, as SVG paths placed at (x, y), `size` units tall. */
+export function bubbleTransform(x: number, y: number, size: number) {
+  const { centre, height } = BUBBLE_JIN
+  return `translate(${x} ${y}) scale(${size / height}) translate(${-centre.x} ${-centre.y})`
+}
+
 interface MarkSvgOptions {
   /** `auto` follows the OS setting with a media query (favicon, logo). */
   theme?: "auto" | "light" | "dark"
