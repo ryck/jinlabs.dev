@@ -4,7 +4,9 @@
  * height-normalised, y from 0 at the bottom of the liquid upwards.
  *
  * Bubbles are born at the bottom, rise with a slight wobble, and pop when
- * they reach the surface or are tapped. A pop takes POP_FOR seconds: the
+ * they reach the surface or are tapped. Some (ESCAPE) break through the
+ * surface instead and float on up, swaying, until they touch the top of the
+ * page's main area, under the header, and pop there. A pop takes POP_FOR seconds: the
  * ring swells and fades and a spray of droplets flies out (drawn by the
  * shader from `pop`, 0 to 1).
  */
@@ -13,6 +15,10 @@
 export const MAX_BUBBLES = 16
 /** How long a pop lasts, in seconds. */
 export const POP_FOR = 0.35
+/** The share of bubbles that break through the surface and float up. */
+const ESCAPE = 1 / 3
+/** How far an escaped bubble sways, once well clear of the surface. */
+const SWAY = 0.012
 /** Bubbles born per second for each unit of width (one screen height). */
 const BIRTHS = 0.35
 /** The shine: a short arc just inside the rim, as if the light caught it.
@@ -35,6 +41,8 @@ export type Bubble = {
   /** Where its shine is centred, and how long the arc is (radians). */
   shine: number
   sweep: number
+  /** Whether it breaks through the surface rather than popping there. */
+  free: boolean
   /** Null while it is whole; 0 to 1 while it pops. */
   pop: number | null
 }
@@ -52,6 +60,7 @@ function born(width: number, y: number, random: Random): Bubble {
     phase: random() * Math.PI * 2,
     shine: SHINE_AT + (random() * 2 - 1) * SHINE_SPREAD,
     sweep: SHINE_SWEEP[0] + random() * (SHINE_SWEEP[1] - SHINE_SWEEP[0]),
+    free: random() < ESCAPE,
     pop: null,
   }
 }
@@ -80,6 +89,7 @@ export function stepBubbles(
     time,
     width,
     surface,
+    ceiling = 1,
     speedUp = 1,
     rate = 1,
   }: {
@@ -87,6 +97,8 @@ export function stepBubbles(
     time: number
     width: number
     surface: number
+    /** Where an escaped bubble pops: the top of the main area. */
+    ceiling?: number
     speedUp?: number
     rate?: number
   },
@@ -100,9 +112,19 @@ export function stepBubbles(
       continue
     }
     b.y += b.speed * speedUp * dt
-    b.x = b.home + 0.003 * Math.sin(time * 2.2 + b.phase)
-    // Clear of the waves' crests, so a bubble never pokes out of the top
-    if (b.y + b.r > surface - 0.012) b.pop = 0
+    // A slight wobble in the liquid; out of it, a slow sway that grows as
+    // it floats clear of the surface
+    const aloft = Math.min(1, Math.max(0, (b.y - surface) / 0.15))
+    b.x =
+      b.home +
+      0.003 * Math.sin(time * 2.2 + b.phase) +
+      SWAY * aloft * Math.sin(time * 0.9 + b.phase)
+    if (b.free) {
+      if (b.y + b.r >= ceiling) b.pop = 0
+    } else if (b.y + b.r > surface - 0.012) {
+      // Clear of the waves' crests, so it never pokes out of the top
+      b.pop = 0
+    }
   }
   const births = BIRTHS * width * rate * dt
   if (bubbles.length < MAX_BUBBLES && random() < births) {

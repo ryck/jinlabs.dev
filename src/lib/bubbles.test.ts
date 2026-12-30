@@ -22,6 +22,7 @@ const bubble = (over: Partial<Bubble> = {}): Bubble => ({
   phase: 0,
   shine: 2.4,
   sweep: 1,
+  free: false,
   pop: null,
   ...over,
 })
@@ -44,6 +45,27 @@ describe("stepBubbles", () => {
     expect(bubbles[0].pop).toBe(0)
     stepBubbles(bubbles, { ...step, dt: POP_FOR })
     expect(bubbles).toHaveLength(0)
+  })
+
+  it("breaks through the surface when free, and pops at the ceiling", () => {
+    const bubbles = [bubble({ y: 0.28, free: true })]
+    const step = { dt: 0.01, time: 0, width: 1, surface: 0.3, rate: 0 }
+    stepBubbles(bubbles, step)
+    expect(bubbles[0].pop).toBeNull()
+    stepBubbles(bubbles, { ...step, dt: 10 })
+    expect(bubbles[0].y).toBeGreaterThan(0.3)
+    expect(bubbles[0].pop).toBeNull()
+    stepBubbles(bubbles, { ...step, dt: 40, ceiling: 1 })
+    expect(bubbles[0].pop).toBe(0)
+  })
+
+  it("lets about a third through", () => {
+    let seed = 1
+    const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
+    const many = Array.from({ length: 30 }, () => seedBubbles(4, 0.3, random))
+    const free = many.flat().filter((b) => b.free).length / many.flat().length
+    expect(free).toBeGreaterThan(0.25)
+    expect(free).toBeLessThan(0.42)
   })
 
   it("is born at the bottom, up to the slots there are", () => {

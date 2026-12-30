@@ -19,8 +19,9 @@ import { publishTilt } from "@/lib/tilt"
 /**
  * The page as a flask: a faint amber liquid in the bottom of the main area,
  * drawn smooth: a wash that deepens with depth, a slow shimmer through it, a
- * fine line at the surface and the odd bubble. It rises just after the
- * mark's own liquid, and stops at the footer, which is the flask's base.
+ * fine line at the surface and the odd bubble, some of which break through
+ * and float up to pop under the header. It rises just after the mark's own
+ * liquid, and stops at the footer, which is the flask's base.
  *
  * It behaves like liquid in a vessel:
  * - With a motion sensor (phones, tablets), the surface stays level with the
@@ -130,20 +131,27 @@ void main() {
   // One pixel, in these units: the width every edge is smoothed over
   float aa = 1.0 / u_res.y;
   float below = surf - uv.y;
-  if (below < -2.0 * aa || u_level <= 0.0) { gl_FragColor = vec4(0.0); return; }
+  if (u_level <= 0.0) { gl_FragColor = vec4(0.0); return; }
 
-  // The body: domain-warped noise drifting slowly, swirled around the pointer
-  vec2 q = uv * 2.4 + vec2(t * 0.025, -t * 0.04);
-  vec2 off = uv - m;
-  q += vec2(-off.y, off.x) * u_stir * exp(-dot(off, off) * 30.0) * 4.0;
-  float n = fbm(q + 1.5 * fbm(q + vec2(t * 0.06, t * 0.035)));
+  // The liquid, only below the surface: above it there are only the bubbles
+  // that broke through, so the noise (the costly part) is skipped there
+  float d = 0.0;
+  float depth = 0.0;
+  if (below >= -2.0 * aa) {
+    // The body: domain-warped noise drifting slowly, swirled around the
+    // pointer
+    vec2 q = uv * 2.4 + vec2(t * 0.025, -t * 0.04);
+    vec2 off = uv - m;
+    q += vec2(-off.y, off.x) * u_stir * exp(-dot(off, off) * 30.0) * 4.0;
+    float n = fbm(q + 1.5 * fbm(q + vec2(t * 0.06, t * 0.035)));
 
-  // A wash, faint at the top and deeper below, with the noise as a shimmer,
-  // and a fine line along the surface
-  float inside = smoothstep(-aa, aa, below);
-  float depth = clamp(below / max(u_level, 0.05), 0.0, 1.0);
-  float d = inside * (0.25 + 0.55 * depth + 0.35 * (n - 0.45));
-  d += 0.9 * (1.0 - smoothstep(0.0, 2.0 * aa, abs(below - aa)));
+    // A wash, faint at the top and deeper below, with the noise as a
+    // shimmer, and a fine line along the surface
+    float inside = smoothstep(-aa, aa, below);
+    depth = clamp(below / max(u_level, 0.05), 0.0, 1.0);
+    d = inside * (0.25 + 0.55 * depth + 0.35 * (n - 0.45));
+    d += 0.9 * (1.0 - smoothstep(0.0, 2.0 * aa, abs(below - aa)));
+  }
 
   // The bubbles' shine, kept apart from the liquid: it has its own colours
   vec3 glint = vec3(0.0);
@@ -155,7 +163,9 @@ void main() {
     if (dist > b.z * 4.0) continue;
     if (b.w <= 0.0) {
       // Whole: empty inside, with a clear rim. The liquid is faint enough
-      // that the gap reads as a bubble, and the rim keeps it from a hole
+      // that the gap reads as a bubble, and the rim keeps it from a hole.
+      // Out of the liquid, only the rim and the shine are left: a soap
+      // bubble
       d *= mix(0.1, 1.0, smoothstep(b.z - aa, b.z + aa, dist));
       d += 0.8 * (1.0 - smoothstep(0.0, 1.5 * aa, abs(dist - b.z)));
       // The shine: an arc just inside the rim, where the light catches it,
