@@ -8,7 +8,9 @@ import { useEffect, useRef, type RefObject } from "react"
  *
  * It behaves like liquid in a vessel:
  * - With a motion sensor (phones, tablets), the surface stays level with the
- *   ground as the device tilts, and sloshes when it is shaken.
+ *   ground as the device tilts side to side, surges up and back as it tips
+ *   towards or away from you, and sloshes, fizzes and lags behind a jolt
+ *   when it is shaken.
  * - Without one, the pointer stands in: the surface leans gently towards it,
  *   and moving it stirs the liquid.
  * The tilt runs through a spring, so the surface overshoots and settles.
@@ -38,6 +40,9 @@ const AMBER = [208 / 255, 135 / 255, 0]
 const ALPHA = { dark: 0.16, light: 0.2 }
 /** Steepest the surface may lean, as a slope (rise over run). */
 const MAX_TILT = 0.35
+/** How far tipping towards or away from you moves the level, as a fraction
+ * of the main area's height. Up only a little: it stays under the button. */
+const LIFT = { up: 0.02, down: 0.08 }
 /** How far the pointer leans the surface, at the edge of the page. */
 const POINTER_TILT = 0.035
 
@@ -55,6 +60,8 @@ uniform float u_tilt;
 uniform float u_slosh;
 uniform vec2 u_mouse;
 uniform float u_stir;
+uniform float u_shake;
+uniform float u_fizz;
 uniform vec3 u_color;
 uniform float u_alpha;
 
@@ -81,12 +88,14 @@ void main() {
 
   // The surface: level, leaning about the middle (so the volume holds), two
   // slow swells that grow when it sloshes, and ripples from the pointer
-  float swell = 1.0 + 3.0 * u_slosh;
+  float swell = 1.0 + 3.0 * u_slosh + 4.0 * u_shake;
   float surf = u_level
     + u_tilt * (uv.x - mid)
     + swell * (0.006 * sin(uv.x * 5.0 + t * 0.7) + 0.004 * sin(uv.x * 11.0 - t * 1.1));
   float dx = abs(uv.x - m.x);
   surf += u_stir * 0.012 * exp(-dx * 6.0) * sin(dx * 45.0 - t * 7.0);
+  // A shake ruffles the whole surface, in two crossing chops
+  surf += u_shake * (0.01 * sin(uv.x * 31.0 - t * 9.0) + 0.006 * sin(uv.x * 53.0 + t * 12.0));
 
   // One pixel, in these units: the width every edge is smoothed over
   float aa = 1.0 / u_res.y;
@@ -110,11 +119,12 @@ void main() {
   float cols = 14.0;
   float col = floor(uv.x * cols);
   float r = hash(vec2(col, 7.0));
-  float by = fract(r * 13.0 + t * (0.03 + 0.04 * r)) * u_level * 1.1 - 0.02;
+  // Their clock runs faster while the liquid is shaken: it fizzes
+  float by = fract(r * 13.0 + u_fizz * (0.03 + 0.04 * r)) * u_level * 1.1 - 0.02;
   vec2 bc = vec2((col + 0.3 + 0.4 * hash(vec2(col, 3.0))) / cols, by);
   float br = 0.01 + 0.008 * hash(vec2(col, 11.0));
   float dist = distance(uv, bc);
-  if (r > 0.7 && bc.y < surf - 0.015) {
+  if (r > 0.7 - 0.35 * u_shake && bc.y < surf - 0.015) {
     // Empty inside, with a clear rim: the liquid is faint enough that the
     // gap reads as a bubble, and the rim keeps it from reading as a hole
     d *= mix(0.1, 1.0, smoothstep(br - aa, br + aa, dist));
@@ -152,6 +162,27 @@ const clamp = (v: number, min: number, max: number) =>
  * `gamma` in portrait, `beta` in landscape, signed so that tipping the
  * screen's right edge down is positive.
  */
+/** The device's tip towards (+) or away from (-) you, in degrees, for the
+ * way up the screen is. Upright is about 90, lying flat 0. */
+function forwards(e: DeviceOrientationEvent) {
+  const angle = window.screen.orientation?.angle ?? 0
+  const beta = e.beta ?? 0
+  const gamma = e.gamma ?? 0
+  if (angle === 90) return -gamma
+  if (angle === 270 || angle === -90) return gamma
+  if (angle === 180) return -beta
+  return beta
+}
+
+/** A motion reading (device axes) turned to the screen's axes, as shown. */
+function screenAxes(x: number, y: number) {
+  const angle = window.screen.orientation?.angle ?? 0
+  if (angle === 90) return { x: y, y: -x }
+  if (angle === 270 || angle === -90) return { x: -y, y: x }
+  if (angle === 180) return { x: -x, y: -y }
+  return { x, y }
+}
+
 function sideways(e: DeviceOrientationEvent) {
   const angle = window.screen.orientation?.angle ?? 0
   const beta = e.beta ?? 0
@@ -209,6 +240,8 @@ export function LiquidBackground({
       slosh: u("u_slosh"),
       mouse: u("u_mouse"),
       stir: u("u_stir"),
+      shake: u("u_shake"),
+      fizz: u("u_fizz"),
       color: u("u_color"),
       alpha: u("u_alpha"),
     }
@@ -246,7 +279,11 @@ export function LiquidBackground({
     /*
      * State. `target` is where the surface wants to lean; the spring carries
      * `tilt` there with some overshoot, and `slosh` is how hard it is moving.
-     * `stir` builds with pointer movement or a shake and fades by itself.
+     * `stir` builds with pointer movement and fades by itself; `shake` is the
+     * same for the whole surface, from the motion sensor.
+     * `lift` raises or lowers the level for a moment, on its own spring: it
+     * follows how fast the device tips towards or away from you, not where
+     * it is, so the liquid surges and then settles back to its level.
      */
     const mouse = { x: -1000, y: -1000 }
     let target = 0
@@ -254,6 +291,12 @@ export function LiquidBackground({
     let velocity = 0
     let slosh = 0
     let stir = 0
+    let shake = 0
+    let fizz = 0
+    let lift = 0
+    let liftVelocity = 0
+    let pitch: number | null = null
+    let pitchSlow: number | null = null
     let sensor = false
 
     const onPointer = (e: PointerEvent) => {
@@ -280,16 +323,21 @@ export function LiquidBackground({
       // and the liquid runs that way, so the surface rises on the right
       const radians = (sideways(e) * Math.PI) / 180
       target = clamp(Math.tan(radians), -MAX_TILT, MAX_TILT)
+      pitch = forwards(e)
+      pitchSlow ??= pitch
     }
 
     const onMotion = (e: DeviceMotionEvent) => {
       const a = e.acceleration
       if (!a) return
-      const jolt = Math.hypot(a.x ?? 0, a.y ?? 0, a.z ?? 0)
-      if (jolt > 1.5) {
-        stir = Math.min(1, stir + jolt * 0.04)
-        velocity += clamp((a.x ?? 0) * 0.002, -0.02, 0.02)
-      }
+      const { x, y } = screenAxes(a.x ?? 0, a.y ?? 0)
+      const jolt = Math.hypot(x, y, a.z ?? 0)
+      if (jolt < 1.2) return
+      shake = Math.min(1, shake + jolt * 0.025)
+      // The liquid lags behind: jerk the screen right and it piles up on the
+      // left; jerk it up and the level dips, then bobs back
+      velocity -= clamp(x * 0.004, -0.05, 0.05)
+      liftVelocity -= clamp(y * 0.0015, -0.012, 0.012)
     }
 
     let listening = false
@@ -335,6 +383,8 @@ export function LiquidBackground({
       gl.uniform1f(uniforms.slosh, slosh)
       gl.uniform2f(uniforms.mouse, mouse.x, mouse.y)
       gl.uniform1f(uniforms.stir, stir)
+      gl.uniform1f(uniforms.shake, shake)
+      gl.uniform1f(uniforms.fizz, fizz)
       gl.uniform1f(uniforms.alpha, dark ? ALPHA.dark : ALPHA.light)
       gl.clearColor(0, 0, 0, 0)
       gl.clear(gl.COLOR_BUFFER_BIT)
@@ -376,8 +426,23 @@ export function LiquidBackground({
       tilt += velocity
       slosh = slosh * 0.95 + Math.min(1, Math.abs(velocity) * 40) * 0.05
       stir *= 0.97
+      shake *= 0.965
+      fizz += (1 + 8 * shake) / 60
 
-      draw(t, level * settle(rise))
+      // Tipping: the gap between where the device is and where it has been
+      // lately. Lying it back (away from you) spreads the liquid up the
+      // screen; standing it up drains it back down
+      if (pitch !== null && pitchSlow !== null) {
+        pitchSlow += (pitch - pitchSlow) * 0.03
+        const surge = clamp((pitchSlow - pitch) * 0.0025, -LIFT.down, LIFT.up)
+        liftVelocity = (liftVelocity + (surge - lift) * 0.03) * 0.9
+      } else {
+        liftVelocity = (liftVelocity - lift * 0.03) * 0.9
+      }
+      lift = clamp(lift + liftVelocity, -LIFT.down, LIFT.up)
+      slosh = Math.max(slosh, Math.min(1, Math.abs(liftVelocity) * 60))
+
+      draw(t, (level + lift) * settle(rise))
       frame = requestAnimationFrame(loop)
     }
     frame = requestAnimationFrame(loop)
