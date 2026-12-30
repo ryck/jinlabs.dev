@@ -1,6 +1,7 @@
-import { useId, type SVGProps } from "react"
+import { useEffect, useId, useRef, type SVGProps } from "react"
 
 import { COLORS, FLASK, GAP, INSIDE, JIN, LEVEL, RIM, STROKE } from "@/lib/mark"
+import { subscribeTilt } from "@/lib/tilt"
 
 type MarkProps = SVGProps<SVGSVGElement>
 
@@ -124,11 +125,12 @@ function Drawn({
 const WAVELENGTH = 8
 const AMPLITUDE = 0.6
 
+/* Deep below the surface, so the body still fills the flask when it tilts */
 function wave(level: number, from = -16, to = 88) {
   const half = WAVELENGTH / 2
   let d = `M${from} ${level} q${half / 2} ${-AMPLITUDE} ${half} 0`
   for (let x = from + half; x < to; x += half) d += ` t${half} 0`
-  return `${d} V64 H${from} Z`
+  return `${d} V96 H${from} Z`
 }
 
 const WAVE = wave(LEVEL)
@@ -148,9 +150,33 @@ const BUBBLES = [
  * (globals.css), so it starts with the first paint of the prerendered page
  * and needs no JavaScript. The last frame is exactly `MarkIcon`. Under
  * `prefers-reduced-motion` it is `MarkIcon` from the start.
+ *
+ * Once hydrated, its liquid also leans with the page's liquid (see
+ * `@/lib/tilt`), turning about the middle of its surface so it stays level
+ * with the ground. The pointer's lean is slight on a page this wide, so the
+ * mark takes it POINTER_GAIN times over, or it would not show at this size.
  */
+const POINTER_GAIN = 4
+/** Most the mark's liquid turns, in degrees, past which it would show the
+ * body's edge. */
+const MAX_TURN = 24
+
 export function AnimatedMark(props: MarkProps) {
   const inside = useId()
+  const tilt = useRef<SVGGElement>(null)
+
+  useEffect(
+    () =>
+      subscribeTilt(({ slope, sensor }) => {
+        const lean = sensor ? slope : slope * POINTER_GAIN
+        // SVG turns clockwise, which drops the right end: the other way
+        const degrees = (-Math.atan(lean) * 180) / Math.PI
+        const turn = Math.max(-MAX_TURN, Math.min(MAX_TURN, degrees))
+        tilt.current?.style.setProperty("rotate", `${turn.toFixed(2)}deg`)
+      }),
+    []
+  )
+
   return (
     <svg viewBox="0 0 64 64" aria-hidden {...props}>
       <clipPath id={inside}>
@@ -159,9 +185,13 @@ export function AnimatedMark(props: MarkProps) {
       <g clipPath={`url(#${inside})`}>
         {/* Two layers, so the rise and the idle bob don't fight over
             `transform`: the rect rises, the group around it bobs after. */}
-        <g className="mark-bob">
-          <g className="mark-liquid" style={step(3)}>
-            <path className="mark-wave" d={WAVE} fill={AMBER} />
+        {/* `rotate`, not `transform`, so the lean composes with the CSS
+            animations rather than replacing them */}
+        <g ref={tilt} className="mark-tilt">
+          <g className="mark-bob">
+            <g className="mark-liquid" style={step(3)}>
+              <path className="mark-wave" d={WAVE} fill={AMBER} />
+            </g>
           </g>
         </g>
         <g fill={GAP_COLOR}>

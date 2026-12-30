@@ -288,6 +288,12 @@
 }
 /* Once the liquid has settled, its level drifts up and down a little, for
    good: about a unit either way, within the neck. */
+/* The lean, from the page liquid (set by script): about the middle of the
+   surface, which sits at LEVEL (11) in the neck. */
+.mark-tilt {
+  transform-box: view-box;
+  transform-origin: 32px 11px;
+}
 .mark-bob {
   animation: mark-bob 3.2s ease-in-out 2s infinite alternate both;
 }
@@ -320,8 +326,10 @@
   }
 }
 @keyframes mark-rise {
+  /* From the floor of the flask (64 - LEVEL, in viewBox units): not 100%,
+     as the shape runs deeper than the flask, for when it tilts */
   from {
-    transform: translateY(100%);
+    transform: translateY(54px);
   }
   to {
     transform: none;

@@ -8,6 +8,7 @@ import {
   stepBubbles,
   type Bubble,
 } from "@/lib/bubbles"
+import { publishTilt } from "@/lib/tilt"
 
 /**
  * The page as a flask: a faint amber liquid in the bottom of the main area,
@@ -456,6 +457,7 @@ export function LiquidBackground({
 
     let frame = 0
     let last = 0
+    let published = 0
     const loop = (now: number) => {
       const dt = last ? Math.min((now - last) / 1000, 0.05) : 0
       last = now
@@ -467,6 +469,11 @@ export function LiquidBackground({
       // A damped spring towards the target lean: it overshoots and settles
       velocity = (velocity + (target - tilt) * 0.012) * 0.93
       tilt += velocity
+      // Tell the mark, when it has moved enough to see
+      if (Math.abs(tilt - published) > 0.0005) {
+        published = tilt
+        publishTilt({ slope: tilt, sensor })
+      }
       slosh = slosh * 0.95 + Math.min(1, Math.abs(velocity) * 40) * 0.05
       stir *= 0.97
       shake *= 0.965
