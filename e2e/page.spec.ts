@@ -110,3 +110,11 @@ test("the copyright line shows the company details on hover", async ({
   await expect(details).toContainText("Company No. 07928306")
   await expect(details).toContainText("17 Jolly Mews, London, SW16 5FP")
 })
+
+test("bubbles with a 人 rise in the flask", async ({ page }) => {
+  await page.goto("/")
+  // The first may take a few seconds: births are random, after the intro
+  const bubble = page.locator("main [data-flask-bubble]").first()
+  await expect(bubble).toBeAttached({ timeout: 30_000 })
+  await expect(bubble.locator("g path")).not.toHaveCount(0)
+})

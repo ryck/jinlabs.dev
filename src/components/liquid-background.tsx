@@ -12,7 +12,13 @@ import {
   stepBubbles,
   type Bubble,
 } from "@/lib/bubbles"
-import { KONAMI, KONAMI_SWIPES, PARTY_FOR, partyEnvelope } from "@/lib/konami"
+import {
+  announceParty,
+  KONAMI,
+  KONAMI_SWIPES,
+  PARTY_FOR,
+  partyEnvelope,
+} from "@/lib/konami"
 import { useSwipeSequence } from "@/lib/swipes"
 import { publishTilt } from "@/lib/tilt"
 
@@ -555,6 +561,7 @@ export function LiquidBackground({
       }
       partyRef.current = () => {
         partyAt = performance.now() / 1000
+        announceParty(partyAt)
         if (!fade) fade = requestAnimationFrame(fading)
       }
       const themes = new MutationObserver(once)
@@ -659,6 +666,7 @@ export function LiquidBackground({
 
     partyRef.current = () => {
       partyAt = performance.now() / 1000
+      announceParty(partyAt)
       drained = true
       velocity += 0.07
       shake = 1

@@ -408,41 +408,6 @@
 .flask-wave {
   animation: flask-wave 3.6s linear infinite;
 }
-/* A bubble rises to just under the surface (44% of its cycle, 2.2s), then
-   pops as in the page liquid, in 0.35s: the bubble goes, its rim swells
-   and fades, and six droplets fly out. All its parts share one cycle and
-   delay, so they stay in step. */
-.flask-bubble,
-.flask-bubble-body,
-.flask-bubble-ring,
-.flask-bubble-drop {
-  animation-duration: 5s;
-  animation-iteration-count: infinite;
-  animation-delay: calc(2.2s + var(--b) * 2.5s);
-}
-.flask-bubble {
-  opacity: 0;
-  transform-box: fill-box;
-  transform-origin: center;
-  /* Two, taking turns, with a rest between: one up every 2.5s or so */
-  animation-name: flask-bubble;
-  animation-timing-function: ease-in;
-}
-.flask-bubble-body {
-  animation-name: flask-bubble-body;
-  animation-timing-function: linear;
-}
-.flask-bubble-ring {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation-name: flask-bubble-ring;
-  animation-timing-function: ease-out;
-}
-.flask-bubble-drop {
-  opacity: 0;
-  animation-name: flask-bubble-drop;
-  animation-timing-function: ease-out;
-}
 @keyframes flask-rise {
   /* From the base (24 - LEVEL) */
   from {
@@ -465,73 +430,11 @@
     transform: translateX(-7px);
   }
 }
-@keyframes flask-bubble {
-  0% {
-    transform: translateY(0) scale(0.6) rotate(-10deg);
-    opacity: 0;
-  }
-  8% {
-    opacity: 1;
-  }
-  44%,
-  51% {
-    transform: translateY(-4.4px) scale(1) rotate(8deg);
-    opacity: 1;
-  }
-  52%,
-  100% {
-    transform: translateY(-4.4px) scale(1) rotate(8deg);
-    opacity: 0;
-  }
-}
-@keyframes flask-bubble-body {
-  0%,
-  44% {
-    opacity: 1;
-  }
-  46%,
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes flask-bubble-ring {
-  0%,
-  44% {
-    scale: 1;
-    opacity: 1;
-  }
-  51%,
-  100% {
-    scale: 1.8;
-    opacity: 0;
-  }
-}
-@keyframes flask-bubble-drop {
-  0%,
-  43.9% {
-    translate: 0 0;
-    opacity: 0;
-  }
-  44% {
-    translate: 0 0;
-    opacity: 1;
-  }
-  51%,
-  100% {
-    translate: var(--dx) var(--dy);
-    opacity: 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .flask-draw,
   .flask-rise,
   .flask-bob,
   .flask-wave,
-  .flask-bubble,
-  .flask-bubble-body,
-  .flask-bubble-ring,
-  .flask-bubble-drop,
   .reveal,
   .mark-draw,
   .mark-wipe,

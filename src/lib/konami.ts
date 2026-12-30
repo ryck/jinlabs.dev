@@ -46,3 +46,20 @@ export function partyEnvelope(elapsed: number) {
     ease(Math.min(1, p / 0.12)) * (1 - ease(Math.max(0, (p - 0.68) / 0.32)))
   )
 }
+
+type PartyListener = (at: number) => void
+const partyListeners = new Set<PartyListener>()
+
+/** Tells the mark a party has started, at `at` seconds on the page clock
+ * (`performance.now() / 1000`), so its liquid can join in. */
+export function announceParty(at: number) {
+  for (const listener of partyListeners) listener(at)
+}
+
+/** Listens for parties; returns the function that stops listening. */
+export function subscribeParty(listener: PartyListener) {
+  partyListeners.add(listener)
+  return () => {
+    partyListeners.delete(listener)
+  }
+}

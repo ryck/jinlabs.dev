@@ -100,6 +100,16 @@ test("typing the Konami code throws the party, then it ends", async ({
   await expect
     .poll(() => party(page), { message: `the party starts (${fps})` })
     .toBeGreaterThan(0.5)
+  // The flask joins in: its liquid surges up
+  await expect
+    .poll(() =>
+      page
+        .locator("[data-flask-surge]")
+        .evaluate((g) =>
+          Number.parseFloat(getComputedStyle(g).translate.split(" ")[1] ?? "0")
+        )
+    )
+    .toBeLessThan(-5)
   // It lasts five seconds
   await expect.poll(() => party(page), { timeout: 8000 }).toBe(0)
 })
