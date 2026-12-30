@@ -4,8 +4,8 @@
  * facts, beside the animated mark. Dark, like the app icons, so it reads in
  * any feed. Fonts are the site's own, inlined.
  *
- * Everything moves with CSS animations on one clock, replaying the site's
- * intro: the flask draws and fills, and the copy comes in word by word. No
+ * Only the flask moves, with CSS animations on one clock, replaying the
+ * site's intro: it draws and fills. The text stays still, and there are no
  * 人 bubbles: the card is plainer than the page. The script steps that clock
  * frame by frame, so the frames are exact, not a screen recording.
  */
@@ -32,8 +32,8 @@ function font(pkg: string, file: string) {
 
 export const OG = { width: 1200, height: 630 } as const
 
-/** When the intro has finished and the card is complete, in seconds. */
-export const SETTLED = 3.2
+/** When the flask has drawn and filled (rise: 0.7s + 0.8s), in seconds. */
+export const SETTLED = 1.8
 
 const MUTED = "#a3a3a3"
 
@@ -52,16 +52,7 @@ function animatedMark() {
 </svg>`
 }
 
-/** Word by word, as the site's tagline comes in. */
-function words(text: string) {
-  return text
-    .split(" ")
-    .map((w, i) => `<span class="reveal" style="--r:${i}">${w}</span>`)
-    .join(" ")
-}
-
 export function ogHtml() {
-  const count = site.tagline.split(" ").length
   return `<!doctype html>
 <html><head><meta charset="utf-8"><style>
 @font-face { font-family: Inter; src: url(${font("@fontsource-variable/inter", "inter-latin-wght-normal.woff2")}) format("woff2"); font-weight: 100 900; }
@@ -77,9 +68,6 @@ h1 { margin-top: 34px; font-size: 72px; font-weight: 600; letter-spacing: -0.035
 .facts { margin-top: 30px; font-family: Mono; font-size: 21px; color: ${MUTED}; }
 .mark { position: absolute; right: 60px; top: 50%; translate: 0 -50%; width: 340px; height: 340px; }
 
-/* The site's copy reveal (globals.css .reveal), on the same clock */
-.reveal { display: inline-block; animation: reveal 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(0.9s + var(--r, 0) * 0.07s); }
-@keyframes reveal { from { opacity: 0; transform: translateY(0.4em); filter: blur(6px); } }
 
 /* The mark (globals.css .flask-*) */
 .draw { stroke-dasharray: 1 2; animation: draw 0.5s cubic-bezier(0.65, 0, 0.35, 1) both; animation-delay: calc(var(--i) * 0.35s); }
@@ -91,16 +79,15 @@ h1 { margin-top: 34px; font-size: 72px; font-weight: 600; letter-spacing: -0.035
 .wave { animation: wave 3.6s linear infinite; }
 @keyframes wave { to { transform: translateX(-${WAVELENGTH}px); } }
 
-/* Between loops, the card fades to ink and back */
-.curtain { position: absolute; inset: 0; background: ${COLORS.ink}; opacity: var(--curtain, 0); }
+/* Before the intro, the finished flask fades out (the text stays) */
+.mark { opacity: calc(1 - var(--curtain, 0)); }
 </style></head><body>
 <div class="text">
-  <div class="brand reveal" style="--r:-4">${site.nameLead}<span class="accent">${site.nameAccent}</span></div>
-  <h1>${words(site.tagline)}</h1>
-  <p class="description reveal" style="--r:${count + 1}">${site.description}</p>
-  <p class="facts reveal" style="--r:${count + 3}">${site.url.replace(/^https:\/\//, "")} · UK-based · Since ${site.founded}</p>
+  <div class="brand">${site.nameLead}<span class="accent">${site.nameAccent}</span></div>
+  <h1>${site.tagline}</h1>
+  <p class="description">${site.description}</p>
+  <p class="facts">${site.url.replace(/^https:\/\//, "")} · UK-based · Since ${site.founded}</p>
 </div>
 ${animatedMark()}
-<div class="curtain"></div>
 </body></html>`
 }

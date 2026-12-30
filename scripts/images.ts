@@ -8,8 +8,8 @@
  * - og.gif and og.mp4: the animated Open Graph card (scripts/og.ts), played
  *   once. The video is the same frames, for apps that only animate
  *   `og:video` (Telegram). Both open on the finished card, which is all some
- *   sites (X) show, then fade out, play the intro, and stop on the finished
- *   card.
+ *   sites (X) show; then the flask fades out, draws and fills again, and
+ *   stops. The text stays still throughout.
  *
  * Run after changing the mark or the copy: `pnpm images`. Needs Playwright's
  * Chromium and ffmpeg on PATH.
@@ -33,8 +33,8 @@ const FADE = 0.4
 
 const count = (seconds: number) => Math.round(seconds * FPS)
 
-/** The frames as (clock time, curtain): the finished card held still, a
- * fade out, then the intro from the start to the finished card. */
+/** The frames as (clock time, curtain): the finished card held still, the
+ * flask fading out, then its intro from the start to the finished card. */
 function timeline() {
   const frames: [number, number][] = []
   for (let i = 0; i < count(HOLD); i++) frames.push([SETTLED, 0])
