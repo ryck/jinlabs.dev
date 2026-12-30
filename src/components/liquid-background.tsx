@@ -6,6 +6,7 @@ import {
   burstBubbles,
   MAX_BUBBLES,
   packBubbles,
+  packShines,
   popAt,
   seedBubbles,
   stepBubbles,
@@ -87,6 +88,8 @@ uniform float u_shake;
 // Each bubble: x, y, radius, and how far through popping (0 when whole);
 // an empty slot has radius 0
 uniform vec4 u_bubbles[${MAX_BUBBLES}];
+// Each bubble's shine: the angle its arc is centred on, and its length
+uniform vec2 u_shines[${MAX_BUBBLES}];
 uniform vec3 u_color;
 uniform float u_alpha;
 // The Konami party, 0 to 1: how far the amber gives way to a rainbow
@@ -142,6 +145,9 @@ void main() {
   float d = inside * (0.25 + 0.55 * depth + 0.35 * (n - 0.45));
   d += 0.9 * (1.0 - smoothstep(0.0, 2.0 * aa, abs(below - aa)));
 
+  // The bubbles' shine, kept apart from the liquid: it has its own colours
+  vec3 glint = vec3(0.0);
+  float glintA = 0.0;
   for (int i = 0; i < ${MAX_BUBBLES}; i++) {
     vec4 b = u_bubbles[i];
     if (b.z <= 0.0) continue;
@@ -152,6 +158,19 @@ void main() {
       // that the gap reads as a bubble, and the rim keeps it from a hole
       d *= mix(0.1, 1.0, smoothstep(b.z - aa, b.z + aa, dist));
       d += 0.8 * (1.0 - smoothstep(0.0, 1.5 * aa, abs(dist - b.z)));
+      // The shine: an arc just inside the rim, where the light catches it,
+      // tapering at both ends, and iridescent like a soap film: the colours
+      // run along it and drift with time
+      vec2 s = u_shines[i];
+      vec2 o = uv - b.xy;
+      float off = mod(atan(o.y, o.x) - s.x + 3.14159, 6.28318) - 3.14159;
+      float along = 1.0 - smoothstep(0.2 * s.y, 0.5 * s.y, abs(off));
+      float ring = 1.0 - smoothstep(0.4 * aa, 2.0 * aa, abs(dist - 0.64 * b.z));
+      float hue = off / s.y + t * 0.15 + s.x;
+      vec3 film = 0.55 + 0.45 * cos(6.28318 * (hue + vec3(0.0, 0.33, 0.67)));
+      float g = along * ring;
+      glint += film * g;
+      glintA = max(glintA, g);
     } else {
       // Popping: the ring swells and fades as the liquid closes in, and
       // six droplets fly out
@@ -171,7 +190,10 @@ void main() {
   vec3 rainbow = 0.5 + 0.5 * cos(6.2832 * (uv.x * 0.4 - t * 0.3 + depth * 0.5 + vec3(0.0, 0.33, 0.67)));
   vec3 color = mix(u_color, rainbow, u_party);
   float a = clamp(d, 0.0, 1.0) * u_alpha * (1.0 + 0.5 * u_party);
-  gl_FragColor = vec4(color * a, a);
+  // The shine over it, stronger than the faint liquid so its colours show
+  float ga = clamp(glintA * u_alpha * 2.2, 0.0, 1.0);
+  vec3 rgb = mix(color * a, glint / max(glintA, 0.001) * ga, ga);
+  gl_FragColor = vec4(rgb, a + ga * (1.0 - a));
 }
 `
 
@@ -290,6 +312,7 @@ export function LiquidBackground({
       stir: u("u_stir"),
       shake: u("u_shake"),
       bubbles: u("u_bubbles"),
+      shines: u("u_shines"),
       color: u("u_color"),
       alpha: u("u_alpha"),
       party: u("u_party"),
@@ -343,6 +366,7 @@ export function LiquidBackground({
     let shake = 0
     let bubbles: Bubble[] = []
     const packed = new Float32Array(MAX_BUBBLES * 4)
+    const shines = new Float32Array(MAX_BUBBLES * 2)
     /** The canvas's width in shader units (heights). */
     const across = () => canvas.width / canvas.height
     let lift = 0
@@ -464,6 +488,7 @@ export function LiquidBackground({
       gl.uniform1f(uniforms.stir, stir)
       gl.uniform1f(uniforms.shake, shake)
       gl.uniform4fv(uniforms.bubbles, packBubbles(bubbles, packed))
+      gl.uniform2fv(uniforms.shines, packShines(bubbles, shines))
       gl.uniform1f(uniforms.alpha, dark ? ALPHA.dark : ALPHA.light)
       gl.uniform1f(uniforms.party, party)
       gl.clearColor(0, 0, 0, 0)

@@ -6,6 +6,7 @@ import {
   MAX_BUBBLES,
   POP_FOR,
   packBubbles,
+  packShines,
   popAt,
   seedBubbles,
   stepBubbles,
@@ -19,6 +20,8 @@ const bubble = (over: Partial<Bubble> = {}): Bubble => ({
   r: 0.01,
   speed: 0.02,
   phase: 0,
+  shine: 2.4,
+  sweep: 1,
   pop: null,
   ...over,
 })
@@ -85,6 +88,28 @@ describe("popAt", () => {
   it("leaves a bubble that is already popping", () => {
     const bubbles = [bubble({ pop: 0.5 })]
     expect(popAt(bubbles, 0.5, 0.1)).toBe(false)
+  })
+})
+
+describe("packShines", () => {
+  it("fills a slot per bubble with its shine", () => {
+    const out = packShines(
+      [bubble()],
+      new Float32Array(MAX_BUBBLES * 2).fill(9)
+    )
+    expect(Array.from(out.subarray(0, 2), (v) => +v.toFixed(3))).toEqual([
+      2.4, 1,
+    ])
+    expect(out.slice(2).every((v) => v === 0)).toBe(true)
+  })
+})
+
+describe("seedBubbles", () => {
+  it("lights every bubble from the upper left", () => {
+    for (const b of seedBubbles(4, 0.3)) {
+      expect(b.shine).toBeGreaterThan(Math.PI / 2 - 0.1)
+      expect(b.shine).toBeLessThan(Math.PI + 0.1)
+    }
   })
 })
 

@@ -15,6 +15,13 @@ export const MAX_BUBBLES = 16
 export const POP_FOR = 0.35
 /** Bubbles born per second for each unit of width (one screen height). */
 const BIRTHS = 0.35
+/** The shine: a short arc just inside the rim, as if the light caught it.
+ * Centred around the upper left (angles anticlockwise from the right, y
+ * up), give or take SHINE_SPREAD, so every bubble is lit from one side; its
+ * length is between the two SHINE_SWEEP. Radians. */
+const SHINE_AT = (3 * Math.PI) / 4
+const SHINE_SPREAD = 0.7
+const SHINE_SWEEP = [1.4, 2.4] as const
 
 export type Bubble = {
   /** Where it was born across, and where it is now, with the wobble. */
@@ -25,6 +32,9 @@ export type Bubble = {
   /** Rise speed, per second. */
   speed: number
   phase: number
+  /** Where its shine is centred, and how long the arc is (radians). */
+  shine: number
+  sweep: number
   /** Null while it is whole; 0 to 1 while it pops. */
   pop: number | null
 }
@@ -40,6 +50,8 @@ function born(width: number, y: number, random: Random): Bubble {
     r: 0.01 + random() * 0.008,
     speed: 0.012 + random() * 0.018,
     phase: random() * Math.PI * 2,
+    shine: SHINE_AT + (random() * 2 - 1) * SHINE_SPREAD,
+    sweep: SHINE_SWEEP[0] + random() * (SHINE_SWEEP[1] - SHINE_SWEEP[0]),
     pop: null,
   }
 }
@@ -145,6 +157,15 @@ export function packBubbles(bubbles: Bubble[], out: Float32Array) {
   out.fill(0)
   bubbles.slice(0, MAX_BUBBLES).forEach((b, i) => {
     out.set([b.x, b.y, b.r, b.pop ?? 0], i * 4)
+  })
+  return out
+}
+
+/** Writes each bubble's shine into its slot: angle, sweep. */
+export function packShines(bubbles: Bubble[], out: Float32Array) {
+  out.fill(0)
+  bubbles.slice(0, MAX_BUBBLES).forEach((b, i) => {
+    out.set([b.shine, b.sweep], i * 2)
   })
   return out
 }
