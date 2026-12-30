@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  bubbleAt,
   MAX_BUBBLES,
   POP_FOR,
   packBubbles,
@@ -51,6 +52,15 @@ describe("stepBubbles", () => {
     expect(full).toHaveLength(MAX_BUBBLES)
     stepBubbles(full, step, () => 0)
     expect(full.length).toBeLessThanOrEqual(MAX_BUBBLES)
+  })
+})
+
+describe("bubbleAt", () => {
+  it("finds the whole bubble under a point, and leaves it whole", () => {
+    const bubbles = [bubble(), bubble({ x: 0.8 })]
+    expect(bubbleAt(bubbles, 0.2, 0.1, 0.01)).toBeNull()
+    expect(bubbleAt(bubbles, 0.805, 0.1)).toBe(bubbles[1])
+    expect(bubbles[1].pop).toBeNull()
   })
 })
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from "react"
 
 import {
+  bubbleAt,
   MAX_BUBBLES,
   packBubbles,
   popAt,
@@ -54,6 +55,9 @@ const MAX_TILT = 0.35
 /** How far tipping towards or away from you moves the level, as a fraction
  * of the main area's height. Up only a little: it stays under the button. */
 const LIFT = { up: 0.02, down: 0.08 }
+/** How far past a bubble's edge a click (mouse) or tap (finger) still hits
+ * it, in CSS pixels: bubbles are small and fingers are not. */
+const REACH = { mouse: 4, touch: 14 }
 /** How far the pointer leans the surface, at the edge of the page. */
 const POINTER_TILT = 0.035
 
@@ -323,6 +327,11 @@ export function LiquidBackground({
     let pitch: number | null = null
     let pitchSlow: number | null = null
     let sensor = false
+    /** The mouse is over the page, and not over a link or button: only then
+     * does a bubble under it show a hand. */
+    let hovering = false
+    let hand = false
+    const area = canvas.parentElement
 
     const onPointer = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect()
@@ -336,8 +345,10 @@ export function LiquidBackground({
       mouse.y = y
       // A tap on a bubble pops it, unless it was meant for a link or button
       const control = (e.target as Element | null)?.closest?.("a, button")
+      hovering = e.pointerType === "mouse" && !control
       if (e.type === "pointerdown" && !control) {
-        const reach = (e.pointerType === "mouse" ? 4 : 14) * scale
+        const reach =
+          (e.pointerType === "mouse" ? REACH.mouse : REACH.touch) * scale
         const hit = popAt(
           bubbles,
           x / canvas.height,
@@ -501,15 +512,34 @@ export function LiquidBackground({
         speedUp: 1 + 8 * shake,
         rate: 1 + 6 * shake,
       })
+      // The hand: checked every frame, as bubbles rise under a still mouse
+      const over =
+        hovering &&
+        bubbleAt(
+          bubbles,
+          mouse.x / canvas.height,
+          mouse.y / canvas.height,
+          (REACH.mouse * scale) / canvas.height
+        ) !== null
+      if (over !== hand && area) {
+        hand = over
+        area.style.cursor = over ? "pointer" : ""
+      }
       draw(t, surface)
       frame = requestAnimationFrame(loop)
     }
     frame = requestAnimationFrame(loop)
 
+    const onLeave = () => {
+      hovering = false
+    }
     window.addEventListener("pointermove", onPointer, { passive: true })
     window.addEventListener("pointerdown", onPointer, { passive: true })
+    document.documentElement.addEventListener("pointerleave", onLeave)
     return () => {
       cancelAnimationFrame(frame)
+      document.documentElement.removeEventListener("pointerleave", onLeave)
+      if (area) area.style.cursor = ""
       sized.disconnect()
       window.removeEventListener("resize", onLayout)
       window.removeEventListener("pointermove", onPointer)

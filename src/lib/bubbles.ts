@@ -101,10 +101,10 @@ export function stepBubbles(
 }
 
 /**
- * Pops the whole bubble nearest (x, y), if one is within `reach` of its
- * edge. Returns whether one popped.
+ * The whole bubble nearest (x, y), if one is within `reach` of its edge:
+ * what a click there would pop, and so where the cursor shows a hand.
  */
-export function popAt(bubbles: Bubble[], x: number, y: number, reach = 0) {
+export function bubbleAt(bubbles: Bubble[], x: number, y: number, reach = 0) {
   let nearest: Bubble | null = null
   let best = Infinity
   for (const b of bubbles) {
@@ -115,8 +115,15 @@ export function popAt(bubbles: Bubble[], x: number, y: number, reach = 0) {
       nearest = b
     }
   }
-  if (nearest) nearest.pop = 0
-  return nearest !== null
+  return nearest
+}
+
+/** Pops the bubble at (x, y), as `bubbleAt` finds it. Returns whether one
+ * popped. */
+export function popAt(bubbles: Bubble[], x: number, y: number, reach = 0) {
+  const hit = bubbleAt(bubbles, x, y, reach)
+  if (hit) hit.pop = 0
+  return hit !== null
 }
 
 /** Writes the bubbles into the shader's slots: x, y, r, pop (0 if whole);
