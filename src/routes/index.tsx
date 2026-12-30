@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { MailIcon } from "lucide-react"
-import { useRef } from "react"
+import { Fragment, useRef, type CSSProperties } from "react"
 
 import { buttonVariants } from "@/components/ui/button"
 
@@ -14,6 +14,16 @@ export const Route = createFileRoute("/")({
   head: () => ({ links: [{ rel: "canonical", href: site.url }] }),
   component: Home,
 })
+
+/** The tagline's words, keyed by position: the sentence is fixed. */
+const WORDS = site.tagline
+  .split(" ")
+  .map((word, step) => ({ word, step, key: `${step}-${word}` }))
+
+/** The reveal's place in the sequence: see `.reveal` in globals.css. */
+function reveal(step: number) {
+  return { "--r": step } as CSSProperties
+}
 
 function Home() {
   // The liquid's surface settles just under the email button
@@ -32,14 +42,31 @@ function Home() {
           {/* One line from `sm` up, sized to the viewport so it fits; phones
               wrap it, balanced. */}
           <h1 className="mt-7 font-heading text-[2rem] leading-tight font-medium tracking-tight text-balance sm:text-[clamp(2rem,4.6vw,3rem)] sm:whitespace-nowrap">
-            {site.tagline}
+            {/* Word by word, as the mark's liquid rises. Spaces stay between
+                the spans, so it still reads and wraps as one sentence. */}
+            {WORDS.map(({ word, step, key }) => (
+              <Fragment key={key}>
+                {step > 0 && " "}
+                <span className="reveal inline-block" style={reveal(step)}>
+                  {word}
+                </span>
+              </Fragment>
+            ))}
           </h1>
-          <p className="mt-4 max-w-lg text-base leading-relaxed text-pretty text-muted-foreground">
+          <p
+            style={reveal(WORDS.length + 1)}
+            className="reveal mt-4 max-w-lg text-base leading-relaxed text-pretty text-muted-foreground"
+          >
             {site.description}
           </p>
-          {/* Measured, not transformed: the liquid settles under this box */}
+          {/* Measured, not transformed: the liquid settles under this box,
+              so the reveal moves the link inside it */}
           <div ref={cta} className="mt-7">
-            <a href={mailto()} className={buttonVariants({ size: "lg" })}>
+            <a
+              href={mailto()}
+              style={reveal(WORDS.length + 3)}
+              className={`reveal ${buttonVariants({ size: "lg" })}`}
+            >
               <MailIcon />
               {site.email}
             </a>

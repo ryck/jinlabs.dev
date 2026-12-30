@@ -355,7 +355,23 @@
   }
 }
 
+/* The copy: word by word, then the description and the button, fading up
+   out of a slight blur as the mark's liquid rises. Only opacity, transform
+   and filter move, so the layout (and the liquid's level) never shifts. */
+.reveal {
+  animation: reveal 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(0.9s + var(--r, 0) * 0.07s);
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(0.4em);
+    filter: blur(6px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .reveal,
   .mark-draw,
   .mark-wipe,
   .mark-liquid,
