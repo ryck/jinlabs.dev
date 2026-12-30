@@ -4,7 +4,7 @@ export const site = {
   /** Split for the wordmark: the tail takes the brand colour. */
   nameLead: "jin",
   nameAccent: "labs",
-  url: "https://jinlabs.com",
+  url: "https://jinlabs.dev",
   email: "info@jinlabs.com",
   /** Incorporated in the UK in this year. */
   founded: 2012,

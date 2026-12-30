@@ -1,12 +1,12 @@
 {
-  "name": "jinlabs.com",
+  "name": "jinlabs.dev",
   "version": "0.0.1",
   "type": "module",
   "private": true,
-  "homepage": "https://jinlabs.com",
+  "homepage": "https://jinlabs.dev",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ryck/jinlabs.com.git"
+    "url": "git+https://github.com/ryck/jinlabs.dev.git"
   },
   "scripts": {
     "prepare": "lefthook install",

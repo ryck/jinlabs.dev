@@ -1,6 +1,6 @@
 # Agents guidelines
 
-Landing page for Jinlabs, served at https://jinlabs.com.
+Landing page for Jinlabs, served at https://jinlabs.dev (jinlabs.com will redirect to it). The email stays info@jinlabs.com.
 
 - Stack: TanStack Start (prerendered, static `dist/client`), React 19, Tailwind v4, shadcn/ui `base-nova` on Base UI. pnpm. Same stack and chrome as the sibling sites (trmnl-x.ryck.dev, dotfiles.ryck.dev): keep `src/lib/link.ts`, `src/components/theme-toggle.tsx`, `site-footer.tsx` and the palette in `src/styles/globals.css` in step with them.
 - One deliberate difference from the siblings: `--primary` is the bright amber in both themes, not bronze in light. Amber is ~2:1 on white, so never use it for small text.
