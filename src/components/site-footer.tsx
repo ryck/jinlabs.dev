@@ -8,7 +8,8 @@ const YEAR = new Date().getFullYear()
 export function SiteFooter() {
   return (
     <footer className="border-t border-border">
-      <div className="mx-auto flex max-w-5xl flex-col gap-2 px-6 py-8 font-mono text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+      {/* One line at every width: credit left, year right */}
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-8 font-mono text-xs whitespace-nowrap text-muted-foreground">
         <span>
           {/*
             The phrase is the hover target, not the heart: at 12px the icon

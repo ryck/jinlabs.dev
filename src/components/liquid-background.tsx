@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, type RefObject } from "react"
 
 /**
  * The page as a flask: a faint amber liquid in the bottom of the main area,
@@ -21,8 +21,12 @@ import { useEffect, useRef } from "react"
 
 /** Highest pixel density rendered: the wash is soft, only the line is fine. */
 const SCALE = 1.5
-/** Where the surface settles, as a fraction of the main area's height. */
+/** Where the surface settles, as a fraction of the main area's height, when
+ * there is no element to settle under. */
 const LEVEL = 0.24
+/** How far below that element the surface settles, in CSS pixels: clear of
+ * its edge even at the top of a swell. */
+const CLEARANCE = 22
 /** The rise: when it starts (s after navigation, just after the mark's
  * liquid) and how long it takes. */
 const RISE_AT = 1.2
@@ -159,7 +163,12 @@ function sideways(e: DeviceOrientationEvent) {
 /** iOS asks before sharing motion; the request must come from a tap. */
 type PermissionRequest = { requestPermission?: () => Promise<string> }
 
-export function LiquidBackground() {
+export function LiquidBackground({
+  below,
+}: {
+  /** The surface settles just under this element (the email button). */
+  below?: RefObject<HTMLElement | null>
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -213,6 +222,24 @@ export function LiquidBackground() {
       gl.uniform2f(uniforms.res, canvas.width, canvas.height)
     }
     resize()
+
+    // The settled level: just under `below`, wherever the layout put it
+    let level = LEVEL
+    const measure = () => {
+      const anchor = below?.current
+      if (!anchor) return
+      const area = canvas.getBoundingClientRect()
+      const edge = anchor.getBoundingClientRect().bottom + CLEARANCE
+      level = clamp((area.bottom - edge) / area.height, 0.08, 0.8)
+    }
+    measure()
+    const onLayout = () => {
+      resize()
+      measure()
+    }
+    window.addEventListener("resize", onLayout)
+    // Web fonts can move the button once they load
+    void document.fonts?.ready.then(measure)
 
     /*
      * State. `target` is where the surface wants to lean; the spring carries
@@ -270,15 +297,24 @@ export function LiquidBackground() {
       window.addEventListener("deviceorientation", onOrientation)
       window.addEventListener("devicemotion", onMotion)
     }
-    const needsPermission =
-      typeof (DeviceOrientationEvent as unknown as PermissionRequest)
-        .requestPermission === "function"
-    // iOS: ask on the first tap, which is the only time it may be asked
+    // Motion events exist only on secure pages (HTTPS, localhost): on plain
+    // HTTP even the constructor is missing, so look it up, never name it
+    const Orientation = (
+      window as unknown as {
+        DeviceOrientationEvent?: PermissionRequest
+      }
+    ).DeviceOrientationEvent
+    const needsPermission = typeof Orientation?.requestPermission === "function"
+    // iOS: ask on a tap, the only time it may be asked. On a click, not a
+    // pointerdown: Safari counts only the end of a touch as a user gesture,
+    // and refuses the request without a prompt otherwise. Keep asking until
+    // there is an answer. Called as a method, so it keeps its `this`
     const onFirstTap = () => {
-      const request = (DeviceOrientationEvent as unknown as PermissionRequest)
-        .requestPermission
-      request?.()
-        .then((answer) => answer === "granted" && listen())
+      Orientation?.requestPermission?.()
+        .then((answer) => {
+          window.removeEventListener("click", onFirstTap)
+          if (answer === "granted") listen()
+        })
         .catch(() => {})
     }
     // Listen straight away: where no permission is needed (Android) events
@@ -286,13 +322,13 @@ export function LiquidBackground() {
     // Chrome also has `requestPermission`, and resolves it without asking.
     listen()
     if (needsPermission) {
-      window.addEventListener("pointerdown", onFirstTap, { once: true })
+      window.addEventListener("click", onFirstTap)
     }
 
-    const draw = (time: number, level: number) => {
+    const draw = (time: number, height: number) => {
       const dark = document.documentElement.classList.contains("dark")
       gl.uniform1f(uniforms.time, time)
-      gl.uniform1f(uniforms.level, level)
+      gl.uniform1f(uniforms.level, height)
       gl.uniform1f(uniforms.tilt, tilt)
       gl.uniform1f(uniforms.slosh, slosh)
       gl.uniform2f(uniforms.mouse, mouse.x, mouse.y)
@@ -303,13 +339,13 @@ export function LiquidBackground() {
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
     }
 
-    const sized = new ResizeObserver(() => resize())
+    const sized = new ResizeObserver(onLayout)
     sized.observe(canvas)
 
     const still = window.matchMedia("(prefers-reduced-motion: reduce)")
     if (still.matches) {
       // One settled frame, redrawn only when the theme or size changes
-      const once = () => draw(0, LEVEL)
+      const once = () => draw(0, level)
       once()
       const themes = new MutationObserver(once)
       themes.observe(document.documentElement, { attributeFilter: ["class"] })
@@ -319,7 +355,8 @@ export function LiquidBackground() {
         themes.disconnect()
         onResize.disconnect()
         sized.disconnect()
-        window.removeEventListener("pointerdown", onFirstTap)
+        window.removeEventListener("resize", onLayout)
+        window.removeEventListener("click", onFirstTap)
         window.removeEventListener("deviceorientation", onOrientation)
         window.removeEventListener("devicemotion", onMotion)
       }
@@ -338,7 +375,7 @@ export function LiquidBackground() {
       slosh = slosh * 0.95 + Math.min(1, Math.abs(velocity) * 40) * 0.05
       stir *= 0.97
 
-      draw(t, LEVEL * settle(rise))
+      draw(t, level * settle(rise))
       frame = requestAnimationFrame(loop)
     }
     frame = requestAnimationFrame(loop)
@@ -348,13 +385,15 @@ export function LiquidBackground() {
     return () => {
       cancelAnimationFrame(frame)
       sized.disconnect()
+      window.removeEventListener("resize", onLayout)
       window.removeEventListener("pointermove", onPointer)
       window.removeEventListener("pointerdown", onPointer)
-      window.removeEventListener("pointerdown", onFirstTap)
+      window.removeEventListener("click", onFirstTap)
       window.removeEventListener("deviceorientation", onOrientation)
       window.removeEventListener("devicemotion", onMotion)
     }
-  }, [])
+    // A ref object is stable, so this still runs once
+  }, [below])
 
   return (
     <canvas
