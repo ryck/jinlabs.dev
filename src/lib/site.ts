@@ -10,10 +10,9 @@ export const site = {
   founded: 2012,
   country: "United Kingdom",
   countryCode: "GB",
-  // Placeholder copy until the final wording is chosen.
-  tagline: "A tiny lab for well-made software.",
+  tagline: "Careful front-end engineering",
   description:
-    "Jinlabs is a UK-based independent studio building small, careful tools for the web. Got something worth making? Say hello.",
+    "Jinlabs Ltd is a UK-based software consultancy, established in 2012, specialising in front-end engineering and React. It builds websites, web applications and the tools behind them. Got a project in mind? Say hello.",
 } as const
 
 /** The contact link, with a subject so the message is easy to spot. */
