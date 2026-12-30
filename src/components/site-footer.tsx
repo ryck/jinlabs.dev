@@ -1,6 +1,7 @@
 import { HeartIcon } from "lucide-react"
 
 import { textLink } from "@/lib/link"
+import { site } from "@/lib/site"
 
 /** The build year: the page is prerendered, so it is fixed at build time. */
 const YEAR = new Date().getFullYear()
@@ -46,7 +47,9 @@ export function SiteFooter() {
           </span>
         </span>
 
-        <span>© {YEAR} Jinlabs</span>
+        <span>
+          © {site.founded}–{YEAR} Jinlabs
+        </span>
       </div>
     </footer>
   )

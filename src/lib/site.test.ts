@@ -26,4 +26,10 @@ describe("organizationJsonLd", () => {
     expect(ld.logo.startsWith(site.url)).toBe(true)
     expect(ld.email).toBe(site.email)
   })
+
+  it("says where and when it was founded", () => {
+    const ld = organizationJsonLd()
+    expect(ld.foundingDate).toBe("2012")
+    expect(ld.address.addressCountry).toBe("GB")
+  })
 })

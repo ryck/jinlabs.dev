@@ -6,10 +6,14 @@ export const site = {
   nameAccent: "labs",
   url: "https://jinlabs.com",
   email: "info@jinlabs.com",
+  /** Incorporated in the UK in this year. */
+  founded: 2012,
+  country: "United Kingdom",
+  countryCode: "GB",
   // Placeholder copy until the final wording is chosen.
   tagline: "A tiny lab for well-made software.",
   description:
-    "Jinlabs is an independent studio building small, careful tools for the web. Got something worth making? Say hello.",
+    "Jinlabs is a UK-based independent studio building small, careful tools for the web. Got something worth making? Say hello.",
 } as const
 
 /** The contact link, with a subject so the message is easy to spot. */
@@ -27,5 +31,8 @@ export function organizationJsonLd() {
     logo: `${site.url}/icon-512.png`,
     email: site.email,
     description: site.description,
+    foundingDate: String(site.founded),
+    address: { "@type": "PostalAddress", addressCountry: site.countryCode },
+    areaServed: "Worldwide",
   }
 }
