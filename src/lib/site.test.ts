@@ -4,7 +4,7 @@ import { mailto, organizationJsonLd, site } from "./site"
 
 describe("mailto", () => {
   it("addresses the company inbox with an encoded subject", () => {
-    expect(mailto()).toBe("mailto:info@jinlabs.com?subject=Hello%2C%20Jinlabs")
+    expect(mailto()).toBe("mailto:info@jinlabs.dev?subject=Hello%2C%20Jinlabs")
   })
 
   it("takes another address and subject", () => {

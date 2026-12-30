@@ -5,7 +5,7 @@ export const site = {
   nameLead: "jin",
   nameAccent: "labs",
   url: "https://jinlabs.dev",
-  email: "info@jinlabs.com",
+  email: "info@jinlabs.dev",
   /** Incorporated in the UK in this year. */
   founded: 2012,
   country: "United Kingdom",
