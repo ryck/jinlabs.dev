@@ -112,11 +112,13 @@ void main() {
   float r = hash(vec2(col, 7.0));
   float by = fract(r * 13.0 + t * (0.03 + 0.04 * r)) * u_level * 1.1 - 0.02;
   vec2 bc = vec2((col + 0.3 + 0.4 * hash(vec2(col, 3.0))) / cols, by);
-  float br = 0.008 + 0.006 * hash(vec2(col, 11.0));
+  float br = 0.01 + 0.008 * hash(vec2(col, 11.0));
   float dist = distance(uv, bc);
   if (r > 0.7 && bc.y < surf - 0.015) {
-    // Just a faint bright rim: a darker inside reads as a hole
-    d += 0.5 * (1.0 - smoothstep(0.0, 1.5 * aa, abs(dist - br)));
+    // Empty inside, with a clear rim: the liquid is faint enough that the
+    // gap reads as a bubble, and the rim keeps it from reading as a hole
+    d *= mix(0.1, 1.0, smoothstep(br - aa, br + aa, dist));
+    d += 0.8 * (1.0 - smoothstep(0.0, 1.5 * aa, abs(dist - br)));
   }
 
   float a = clamp(d, 0.0, 1.0) * u_alpha;
