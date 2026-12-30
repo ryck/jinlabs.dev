@@ -10,7 +10,7 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-border">
       {/* One line at every width: credit left, year right */}
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-8 font-mono text-xs whitespace-nowrap text-muted-foreground">
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-6 py-8 font-mono text-xs whitespace-nowrap text-muted-foreground sm:gap-4">
         <span>
           {/*
             The phrase is the hover target, not the heart: at 12px the icon
@@ -48,7 +48,7 @@ export function SiteFooter() {
         </span>
 
         <span>
-          © {site.founded}–{YEAR} Jinlabs
+          © {site.founded}–{YEAR} Jinlabs Ltd
         </span>
       </div>
     </footer>
