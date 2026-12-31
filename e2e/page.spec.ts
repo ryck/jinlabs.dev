@@ -81,6 +81,30 @@ for (const colorScheme of ["dark", "light"] as const) {
   })
 }
 
+test("the first Tab shows a link that skips to the content", async ({
+  page,
+}) => {
+  await page.goto("/")
+  const skip = page.getByRole("link", { name: "Skip to content" })
+  await expect(skip).not.toBeInViewport()
+  await page.keyboard.press("Tab")
+  await expect(skip).toBeFocused()
+  await expect(skip).toBeInViewport()
+  // Not under the sticky header: the link itself is what's at its centre
+  await expect
+    .poll(() =>
+      skip.evaluate((link) => {
+        const box = link.getBoundingClientRect()
+        const x = box.x + box.width / 2
+        const y = box.y + box.height / 2
+        return document.elementFromPoint(x, y) === link
+      })
+    )
+    .toBe(true)
+  await page.keyboard.press("Enter")
+  await expect(page.locator("#content")).toBeFocused()
+})
+
 test("the theme toggle switches and remembers", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" })
   await page.goto("/")
