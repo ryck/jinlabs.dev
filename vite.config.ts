@@ -5,6 +5,8 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite"
 import viteReact from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
 
+import { RENDER_404 } from "./src/lib/render-404.ts"
+
 const config = defineConfig({
   resolve: {
     tsconfigPaths: true,
@@ -44,8 +46,20 @@ const config = defineConfig({
     // with no serverless runtime, matching the sibling project sites.
     tanstackStart({
       prerender: { enabled: true, crawlLinks: true },
-      // Not linked from the page, so the crawl wouldn't find them
-      pages: [{ path: "/llms.txt" }, { path: "/jinlabs.vcf" }],
+      // Not linked from the page, so the crawl wouldn't find them. The
+      // 404 page, rendered at a missing address, as 404.html: see
+      // src/server.ts
+      pages: [
+        { path: "/llms.txt" },
+        { path: "/jinlabs.vcf" },
+        {
+          path: "/404",
+          prerender: {
+            outputPath: "/404.html",
+            headers: { [RENDER_404]: "1" },
+          },
+        },
+      ],
     }),
     viteReact(),
   ],

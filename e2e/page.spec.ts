@@ -222,3 +222,36 @@ for (const colorScheme of ["dark", "light"] as const) {
     expect(violations.map(({ id, help }) => `${id}: ${help}`)).toEqual([])
   })
 }
+
+// As Vercel serves it: 404.html, with a 404 status, at the missing address
+for (const colorScheme of ["dark", "light"] as const) {
+  test(`a missing address gets the site's 404 page (${colorScheme})`, async ({
+    page,
+  }) => {
+    const errors: string[] = []
+    page.on("pageerror", (error) => errors.push(error.message))
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(message.text())
+    })
+    await page.route("**/no-such-page", (route) =>
+      route.fulfill({
+        status: 404,
+        contentType: "text/html; charset=utf-8",
+        path: "dist/client/404.html",
+      })
+    )
+    await page.emulateMedia({ colorScheme })
+    await page.goto("/no-such-page")
+    await expect(page).toHaveTitle("Page not found · Jinlabs")
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "This experiment didn’t pan out."
+    )
+    await page.waitForLoadState("networkidle")
+    const { violations } = await new AxeBuilder({ page }).analyze()
+    expect(violations.map(({ id, help }) => `${id}: ${help}`)).toEqual([])
+    // Only the 404 status the test itself served
+    expect(errors.filter((error) => !error.includes("404"))).toEqual([])
+    await page.getByRole("link", { name: "Home" }).click()
+    await expect(page).toHaveURL("/")
+  })
+}
