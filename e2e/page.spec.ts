@@ -156,3 +156,15 @@ test("the prerendered HTML is the company's h-card", async ({ request }) => {
     ],
   })
 })
+
+test("llms.txt sums the company up for AI tools", async ({ request }) => {
+  const response = await request.get("/llms.txt")
+  expect(response.ok()).toBe(true)
+  expect(response.headers()["content-type"]).toContain("text/plain")
+  const text = await response.text()
+  expect(
+    text.startsWith("# Jinlabs\n\n> Thoughtful front-end engineering.")
+  ).toBe(true)
+  expect(text).toContain(`- [Email](mailto:${EMAIL})`)
+  expect(text).toContain("company number 07928306")
+})
