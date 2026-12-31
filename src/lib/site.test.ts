@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { mailto, organizationJsonLd, site } from "./site"
+import { homeUrl, mailto, organizationJsonLd, site } from "./site"
 
 describe("mailto", () => {
   it("addresses the company inbox with an encoded subject", () => {
@@ -22,7 +22,7 @@ describe("organizationJsonLd", () => {
   it("describes the company with absolute URLs", () => {
     const ld = organizationJsonLd()
     expect(ld["@type"]).toBe("Organization")
-    expect(ld.url).toBe(site.url)
+    expect(ld.url).toBe(homeUrl)
     expect(ld.logo.startsWith(site.url)).toBe(true)
     expect(ld.email).toBe(site.email)
   })

@@ -9,11 +9,11 @@ import { LiquidBackground } from "@/components/liquid-background"
 import { AnimatedMark } from "@/components/mark"
 import { SiteShell } from "@/components/site-shell"
 import { useMagnet } from "@/lib/magnet"
-import { mailto, site } from "@/lib/site"
+import { homeUrl, mailto, site } from "@/lib/site"
 
 // Canonical per page, not in __root, as in the sibling sites.
 export const Route = createFileRoute("/")({
-  head: () => ({ links: [{ rel: "canonical", href: site.url }] }),
+  head: () => ({ links: [{ rel: "canonical", href: homeUrl }] }),
   component: Home,
 })
 

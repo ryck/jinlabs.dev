@@ -20,7 +20,9 @@ test("the prerendered HTML carries the content and metadata", async ({
     "Thoughtful front-end engineering"
   )
   expect(html).toContain(`href="mailto:${EMAIL}?subject=Hello%2C%20Jinlabs"`)
-  expect(html).toContain('<link rel="canonical" href="https://jinlabs.dev"')
+  // One URL for the page everywhere: canonical, og:url, sitemap, h-card
+  expect(html).toContain('<link rel="canonical" href="https://jinlabs.dev/"')
+  expect(html).toContain('property="og:url" content="https://jinlabs.dev/"')
   expect(html).toContain(
     'property="og:image" content="https://jinlabs.dev/og.gif"'
   )
@@ -34,7 +36,7 @@ test("the prerendered HTML carries the content and metadata", async ({
   expect(JSON.parse(json ?? "{}")).toMatchObject({
     "@type": "Organization",
     name: "Jinlabs",
-    url: "https://jinlabs.dev",
+    url: "https://jinlabs.dev/",
     email: EMAIL,
     foundingDate: "2012",
     legalName: "Jinlabs Ltd",

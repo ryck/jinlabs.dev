@@ -5,7 +5,7 @@ import appCss from "@/styles/globals.css?url"
 
 import { NotFound } from "@/components/not-found"
 import { themeScript } from "@/components/theme-toggle"
-import { organizationJsonLd, site } from "@/lib/site"
+import { homeUrl, organizationJsonLd, site } from "@/lib/site"
 
 const TITLE = `Jinlabs — ${site.tagline}`
 const DESCRIPTION = site.description
@@ -21,7 +21,7 @@ export const Route = createRootRoute({
       { property: "og:site_name", content: "Jinlabs" },
       { property: "og:title", content: TITLE },
       { property: "og:description", content: DESCRIPTION },
-      { property: "og:url", content: site.url },
+      { property: "og:url", content: homeUrl },
       // Animated: the mark draws and fills, the copy comes in
       { property: "og:image", content: `${site.url}/og.gif` },
       { property: "og:image:type", content: "image/gif" },

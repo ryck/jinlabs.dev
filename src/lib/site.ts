@@ -36,6 +36,10 @@ export const site = {
   },
 } as const
 
+/** The home page's own URL, with the slash, as browsers and the sitemap
+ * write it: the canonical URL. `site.url` is the origin, for joining. */
+export const homeUrl = `${site.url}/`
+
 /** The registered office on one line. */
 export const registeredOffice = [
   site.company.office.street,
@@ -55,7 +59,7 @@ export function organizationJsonLd() {
     "@type": "Organization",
     name: "Jinlabs",
     legalName: site.company.name,
-    url: site.url,
+    url: homeUrl,
     logo: `${site.url}/icon-512.png`,
     email: site.email,
     description: site.description,
