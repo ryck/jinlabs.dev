@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type SVGProps } from "react"
 
 import { POP_FOR, stepBubbles, type Bubble } from "@/lib/bubbles"
-import { partyEnvelope, subscribeParty } from "@/lib/konami"
+import { PARTY_FOR, partyEnvelope, subscribeParty } from "@/lib/konami"
 import {
   BUBBLE_JIN,
   bubbleTransform,
@@ -359,6 +359,10 @@ const SURGE = 11
 const BAND = 14
 const RAINBOW = Array.from({ length: 7 }, (_, i) => film(i / 6 + 0.5))
 const BANDS_SPEED = 6
+/** How far across the bands repeat. They run down and across (x2 = BAND,
+ * y2 = BAND / 2), so further than BAND: the gradient's length squared,
+ * over its run across. Drifting by any other step, they jump back. */
+const BANDS_REPEAT = (BAND ** 2 + (BAND / 2) ** 2) / BAND
 
 export function AnimatedMark(props: MarkProps) {
   const inside = useId()
@@ -388,9 +392,11 @@ export function AnimatedMark(props: MarkProps) {
       colours.current?.setAttribute("opacity", party.toFixed(3))
       bands.current?.setAttribute(
         "gradientTransform",
-        `translate(${((t * BANDS_SPEED) % BAND).toFixed(3)} 0)`
+        `translate(${((t * BANDS_SPEED) % BANDS_REPEAT).toFixed(3)} 0)`
       )
-      request = party > 0 ? requestAnimationFrame(loop) : 0
+      // Until the party is over. Not while it is above 0: a frame's time is
+      // when the frame began, which can be just before the party did
+      request = t - at < PARTY_FOR ? requestAnimationFrame(loop) : 0
     }
     const stop = subscribeParty((start) => {
       at = start
