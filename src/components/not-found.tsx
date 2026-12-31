@@ -15,7 +15,7 @@ export function NotFound() {
           This experiment didn’t pan out.
         </h1>
         <p className="mt-4 max-w-md text-base leading-relaxed text-muted-foreground">
-          There’s nothing at this address. The homepage is the only page here.
+          There’s nothing at this address.
         </p>
         {/* `buttonVariants` on a link: it navigates, so it stays a real link. */}
         <Link to="/" className={`mt-8 ${buttonVariants({ size: "sm" })}`}>

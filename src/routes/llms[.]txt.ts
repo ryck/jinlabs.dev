@@ -31,7 +31,14 @@ export function llmsTxt() {
       `- Registered office: ${registeredOffice}`,
     ].join("\n"),
     "## Optional",
-    link("Companies House", company.register, "the company's public record"),
+    [
+      link("Companies House", company.register, "the company's public record"),
+      link(
+        "Privacy",
+        `${site.url}/privacy`,
+        "what the site and its email do with your data"
+      ),
+    ].join("\n"),
   ].join("\n\n")
 }
 

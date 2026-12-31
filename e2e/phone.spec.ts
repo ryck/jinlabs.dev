@@ -42,6 +42,18 @@ test("keeps the footer on one line at 375px", async ({ page }) => {
   expect(height).toBeLessThan(100)
 })
 
+test("a tap on the copyright line reaches the privacy page", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await page.getByRole("button", { name: /company details/ }).tap()
+  await page
+    .locator("[data-slot=popover-content]")
+    .getByRole("link", { name: "Privacy" })
+    .tap()
+  await expect(page).toHaveURL("/privacy")
+})
+
 test("swiping the Konami arrows throws the party", async ({ page }) => {
   await page.goto("/")
   await liquidReady(page)

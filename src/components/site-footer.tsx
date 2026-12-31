@@ -1,4 +1,5 @@
-import { CircleLetterCIcon, HeartIcon } from "lucide-react"
+import { Link } from "@tanstack/react-router"
+import { CircleLetterCIcon, HeartIcon, LockIcon } from "lucide-react"
 
 import {
   Popover,
@@ -90,6 +91,16 @@ export function SiteFooter() {
               <p>Company No. {site.company.number}</p>
               <p className="mt-1">Registered office:</p>
               <p>{registeredOffice}</p>
+              <p className="mt-1 text-right">
+                <Link to="/privacy" className={textLink}>
+                  <LockIcon
+                    size={12}
+                    aria-hidden
+                    className="mr-1 inline-block align-[-0.1em]"
+                  />
+                  Privacy
+                </Link>
+              </p>
             </PopoverContent>
           </Popover>
           {/*

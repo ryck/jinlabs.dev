@@ -186,3 +186,39 @@ test("the contact card is the company's vCard", async ({ request }) => {
   expect(card).toContain("\r\nORG:Jinlabs Ltd\r\n")
   expect(card).toContain("\r\nPHOTO;ENCODING=b;TYPE=PNG:")
 })
+
+test("the privacy page has its own title and URL", async ({ request }) => {
+  const html = await (await request.get("/privacy")).text()
+  expect(html).toContain("<title>Privacy · Jinlabs</title>")
+  expect(html).toContain(
+    '<link rel="canonical" href="https://jinlabs.dev/privacy"'
+  )
+  expect(html).toContain(
+    'property="og:url" content="https://jinlabs.dev/privacy"'
+  )
+  expect(html).toContain("is the data controller for jinlabs.dev")
+})
+
+test("the company details popover links to the privacy page", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await page.getByRole("button", { name: /company details/ }).hover()
+  await page
+    .locator("[data-slot=popover-content]")
+    .getByRole("link", { name: "Privacy" })
+    .click()
+  await expect(page).toHaveURL("/privacy")
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacy")
+})
+
+for (const colorScheme of ["dark", "light"] as const) {
+  test(`the privacy page has no accessibility violations (${colorScheme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme })
+    await page.goto("/privacy")
+    const { violations } = await new AxeBuilder({ page }).analyze()
+    expect(violations.map(({ id, help }) => `${id}: ${help}`)).toEqual([])
+  })
+}
