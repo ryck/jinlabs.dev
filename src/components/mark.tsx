@@ -369,8 +369,9 @@ export function AnimatedMark(props: MarkProps) {
   const tilt = useRef<SVGGElement>(null)
   const bubbleLean = useRef(0)
   const rainbow = useId()
+  const waveShape = useId()
   const surge = useRef<SVGGElement>(null)
-  const colours = useRef<SVGPathElement>(null)
+  const colours = useRef<SVGRectElement>(null)
   const bands = useRef<SVGLinearGradientElement>(null)
   const raised = useRef(0)
 
@@ -452,10 +453,19 @@ export function AnimatedMark(props: MarkProps) {
             <g className="flask-bob">
               <g className="flask-rise" style={step(2)}>
                 <path className="flask-wave" d={WAVE} fill={AMBER} />
-                <path
+                {/* The rainbow on a still rectangle, cut to the wave by a
+                    mask: painted on the wave itself, the bands would slide
+                    with it and snap back each time the wave loops */}
+                <mask id={waveShape}>
+                  <path className="flask-wave" d={WAVE} fill="white" />
+                </mask>
+                <rect
                   ref={colours}
-                  className="flask-wave"
-                  d={WAVE}
+                  mask={`url(#${waveShape})`}
+                  x={-14}
+                  y={0}
+                  width={56}
+                  height={40}
                   fill={`url(#${rainbow})`}
                   opacity={0}
                 />
