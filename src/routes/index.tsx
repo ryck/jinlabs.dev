@@ -60,7 +60,7 @@ function Home() {
           </h1>
           <p
             style={reveal(WORDS.length + 1)}
-            className="reveal mt-4 max-w-lg text-base leading-relaxed text-pretty text-muted-foreground"
+            className="p-note reveal mt-4 max-w-lg text-base leading-relaxed text-pretty text-muted-foreground"
           >
             {site.intro[0]}
             {/* Left out on phones, so the page fits on one screen */}
@@ -82,6 +82,8 @@ function Home() {
               <MailIcon />
               <span>{site.email}</span>
             </a>
+            {/* For the h-card: the address, without the link's subject */}
+            <data className="u-email" value={`mailto:${site.email}`} />
             <CopyEmail
               email={site.email}
               style={reveal(WORDS.length + 4)}

@@ -72,7 +72,8 @@ export function SiteFooter() {
                 aria-hidden
                 className="inline-block align-[-0.1em]"
               />{" "}
-              {site.founded}–{YEAR} {site.company.name}
+              {site.founded}–{YEAR}{" "}
+              <span className="p-org">{site.company.name}</span>
             </PopoverTrigger>
             <PopoverContent
               side="top"
@@ -86,6 +87,30 @@ export function SiteFooter() {
               <p>{registeredOffice}</p>
             </PopoverContent>
           </Popover>
+          {/*
+            The rest of the company's h-card, not shown: its name (the
+            wordmark is lowercase), logo, and registered office (the popover
+            is drawn only when opened, so it isn't in the prerendered page)
+          */}
+          <span hidden>
+            <data className="p-name" value="Jinlabs" />
+            <data className="u-logo" value={`${site.url}/icon-512.png`} />
+            <span className="p-adr h-adr">
+              <data
+                className="p-street-address"
+                value={site.company.office.street}
+              />
+              <data
+                className="p-locality"
+                value={site.company.office.locality}
+              />
+              <data
+                className="p-postal-code"
+                value={site.company.office.postcode}
+              />
+              <data className="p-country-name" value={site.country} />
+            </span>
+          </span>
         </span>
       </div>
     </footer>

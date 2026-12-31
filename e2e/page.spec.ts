@@ -1,5 +1,6 @@
 import { AxeBuilder } from "@axe-core/playwright"
 import { expect, test } from "@playwright/test"
+import { mf2 } from "microformats-parser"
 
 import { stubAnalytics } from "./helpers"
 
@@ -117,4 +118,30 @@ test("bubbles with a 人 rise in the flask", async ({ page }) => {
   const bubble = page.locator("main [data-flask-bubble]").first()
   await expect(bubble).toBeAttached({ timeout: 30_000 })
   await expect(bubble.locator("g path")).not.toHaveCount(0)
+})
+
+test("the prerendered HTML is the company's h-card", async ({ request }) => {
+  const html = await (await request.get("/")).text()
+  const { items } = mf2(html, { baseUrl: "https://jinlabs.dev/" })
+  expect(items).toHaveLength(1)
+  expect(items[0]?.type).toEqual(["h-card"])
+  expect(items[0]?.properties).toMatchObject({
+    name: ["Jinlabs"],
+    org: ["Jinlabs Ltd"],
+    url: ["https://jinlabs.dev/"],
+    logo: ["https://jinlabs.dev/icon-512.png"],
+    email: [`mailto:${EMAIL}`],
+    note: [expect.stringContaining("UK-based software consultancy")],
+    adr: [
+      expect.objectContaining({
+        type: ["h-adr"],
+        properties: {
+          "street-address": ["17 Jolly Mews"],
+          locality: ["London"],
+          "postal-code": ["SW16 5FP"],
+          "country-name": ["United Kingdom"],
+        },
+      }),
+    ],
+  })
 })

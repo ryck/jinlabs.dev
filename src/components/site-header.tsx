@@ -20,7 +20,7 @@ export function SiteHeader() {
             render={
               <Link
                 to="/"
-                className="flex items-center text-sm text-foreground"
+                className="u-url flex items-center text-sm text-foreground"
               />
             }
           >
