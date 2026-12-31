@@ -34,6 +34,9 @@ test("the prerendered HTML carries the content and metadata", async ({
   expect(html).toContain(
     'property="og:video" content="https://jinlabs.dev/og.mp4"'
   )
+  expect(html).toContain(
+    'property="og:video:secure_url" content="https://jinlabs.dev/og.mp4"'
+  )
 
   const [, json] =
     /<script type="application\/ld\+json"[^>]*>(.*?)<\/script>/s.exec(html) ??
