@@ -22,6 +22,9 @@ test("the prerendered HTML carries the content and metadata", async ({
   expect(html).toContain(`href="mailto:${EMAIL}?subject=Hello%2C%20Jinlabs"`)
   // One URL for the page everywhere: canonical, og:url, sitemap, h-card
   expect(html).toContain('<link rel="canonical" href="https://jinlabs.dev/"')
+  expect(html).toContain(
+    'href="https://ryck.dev" target="_blank" rel="author noreferrer"'
+  )
   expect(html).toContain('property="og:url" content="https://jinlabs.dev/"')
   expect(html).toContain(
     'property="og:image" content="https://jinlabs.dev/og.gif"'

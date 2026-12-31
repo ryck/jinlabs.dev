@@ -44,7 +44,9 @@ export function SiteFooter() {
             <a
               href="https://ryck.dev"
               target="_blank"
-              rel="noreferrer"
+              // Who made the site; the JSON-LD names the same person as
+              // its founder
+              rel="author noreferrer"
               className={textLink}
             >
               ryck.dev
