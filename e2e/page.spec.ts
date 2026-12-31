@@ -35,11 +35,17 @@ test("the prerendered HTML carries the content and metadata", async ({
     []
   expect(JSON.parse(json ?? "{}")).toMatchObject({
     "@type": "Organization",
+    "@id": "https://jinlabs.dev/#organization",
     name: "Jinlabs",
     url: "https://jinlabs.dev/",
     email: EMAIL,
     foundingDate: "2012",
     legalName: "Jinlabs Ltd",
+    founder: { "@id": "https://ryck.dev/#person" },
+    identifier: { value: "07928306" },
+    sameAs: [
+      "https://find-and-update.company-information.service.gov.uk/company/07928306",
+    ],
     address: { postalCode: "SW16 5FP" },
   })
 })
