@@ -14,6 +14,8 @@ test("the prerendered HTML carries the content and metadata", async ({
 }) => {
   const html = await (await request.get("/")).text()
   expect(html).toContain(`<title>${TITLE}</title>`)
+  expect(html).toContain('<html lang="en-GB"')
+  expect(html).toContain('property="og:locale" content="en_GB"')
   // The heading's words are spans, for the reveal
   const [, heading] = /<h1[^>]*>(.*?)<\/h1>/s.exec(html) ?? []
   expect(heading?.replace(/<[^>]+>/g, "")).toBe(
