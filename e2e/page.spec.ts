@@ -168,3 +168,10 @@ test("llms.txt sums the company up for AI tools", async ({ request }) => {
   expect(text).toContain(`- [Email](mailto:${EMAIL})`)
   expect(text).toContain("company number 07928306")
 })
+
+test("the contact card is the company's vCard", async ({ request }) => {
+  const card = await (await request.get("/jinlabs.vcf")).text()
+  expect(card.startsWith("BEGIN:VCARD\r\nVERSION:3.0\r\n")).toBe(true)
+  expect(card).toContain("\r\nORG:Jinlabs Ltd\r\n")
+  expect(card).toContain("\r\nPHOTO;ENCODING=b;TYPE=PNG:")
+})

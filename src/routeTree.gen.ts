@@ -10,11 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as JinlabsDotvcfRouteImport } from './routes/jinlabs[.]vcf'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JinlabsDotvcfRoute = JinlabsDotvcfRouteImport.update({
+  id: '/jinlabs.vcf',
+  path: '/jinlabs.vcf',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
@@ -25,27 +31,31 @@ const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/jinlabs.vcf': typeof JinlabsDotvcfRoute
   '/llms.txt': typeof LlmsDottxtRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/jinlabs.vcf': typeof JinlabsDotvcfRoute
   '/llms.txt': typeof LlmsDottxtRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/jinlabs.vcf': typeof JinlabsDotvcfRoute
   '/llms.txt': typeof LlmsDottxtRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/llms.txt'
+  fullPaths: '/' | '/jinlabs.vcf' | '/llms.txt'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/llms.txt'
-  id: '__root__' | '/' | '/llms.txt'
+  to: '/' | '/jinlabs.vcf' | '/llms.txt'
+  id: '__root__' | '/' | '/jinlabs.vcf' | '/llms.txt'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  JinlabsDotvcfRoute: typeof JinlabsDotvcfRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
 }
 
@@ -56,6 +66,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/jinlabs.vcf': {
+      id: '/jinlabs.vcf'
+      path: '/jinlabs.vcf'
+      fullPath: '/jinlabs.vcf'
+      preLoaderRoute: typeof JinlabsDotvcfRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/llms.txt': {
@@ -70,6 +87,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  JinlabsDotvcfRoute: JinlabsDotvcfRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
 }
 export const routeTree = rootRouteImport

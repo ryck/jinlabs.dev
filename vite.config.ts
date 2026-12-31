@@ -44,8 +44,8 @@ const config = defineConfig({
     // with no serverless runtime, matching the sibling project sites.
     tanstackStart({
       prerender: { enabled: true, crawlLinks: true },
-      // Not linked from the page, so the crawl wouldn't find it
-      pages: [{ path: "/llms.txt" }],
+      // Not linked from the page, so the crawl wouldn't find them
+      pages: [{ path: "/llms.txt" }, { path: "/jinlabs.vcf" }],
     }),
     viteReact(),
   ],
