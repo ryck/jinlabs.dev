@@ -81,6 +81,21 @@ for (const colorScheme of ["dark", "light"] as const) {
   })
 }
 
+test("T then T toggles the theme", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" })
+  await page.goto("/")
+  const html = page.locator("html")
+  await expect(html).toHaveClass(/dark/)
+  // Once the page has started, and with it the shortcut
+  await expect(page.locator("main [data-flask-surge]")).toBeAttached()
+  await expect(async () => {
+    await page.keyboard.press("t")
+    await page.keyboard.press("t")
+    await expect(html).not.toHaveClass(/dark/, { timeout: 500 })
+  }).toPass()
+  expect(await page.evaluate(() => localStorage.getItem("theme"))).toBe("light")
+})
+
 test("the first Tab shows a link that skips to the content", async ({
   page,
 }) => {
