@@ -168,6 +168,18 @@ test("the prerendered HTML is the company's h-card", async ({ request }) => {
   })
 })
 
+test("/favicon.ico is there, for what asks for it by name", async ({
+  request,
+}) => {
+  const response = await request.get("/favicon.ico")
+  expect(response.status()).toBe(200)
+  const icon = await response.body()
+  // An ICO: reserved 0, type 1 (icon), then its three sizes
+  expect([...icon.subarray(0, 6)]).toEqual([0, 0, 1, 0, 3, 0])
+  const html = await (await request.get("/")).text()
+  expect(html).toContain('<link rel="icon" href="/favicon.ico" sizes="32x32"/>')
+})
+
 test("llms.txt sums the company up for AI tools", async ({ request }) => {
   const response = await request.get("/llms.txt")
   expect(response.ok()).toBe(true)

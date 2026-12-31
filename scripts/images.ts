@@ -5,6 +5,8 @@
  * - logo.svg and favicon.svg: the outline follows the OS theme by media query
  * - apple-touch-icon.png, icon-192.png, icon-512.png: the dark mark on ink,
  *   opaque, padded to the maskable safe zone
+ * - favicon.ico: the same at 16, 32 and 48px, less padded, for whatever
+ *   asks for /favicon.ico or can't show the SVG
  * - og.gif and og.mp4: the animated Open Graph card (scripts/og.ts), played
  *   once. The video is the same frames, for apps that only animate
  *   `og:video` (Telegram). Both open on the finished card, which is all some
@@ -59,17 +61,50 @@ const ICONS = [
   ["icon-512.png", 512],
 ] as const
 
+/** The favicon.ico's sizes: one an icon can't follow the OS theme, so the
+ * dark mark on ink, as the PNG icons, with less padding at these sizes. */
+const ICO_SIZES = [16, 32, 48]
+
+/** PNGs in an ICO container, which every browser since IE's last reads. */
+function ico(images: Buffer[], sizes: number[]) {
+  const header = Buffer.alloc(6)
+  header.writeUInt16LE(1, 2) // an icon, not a cursor
+  header.writeUInt16LE(images.length, 4)
+  let offset = 6 + 16 * images.length
+  const entries = images.map((image, i) => {
+    const entry = Buffer.alloc(16)
+    entry.writeUInt8(sizes[i]!, 0) // width
+    entry.writeUInt8(sizes[i]!, 1) // height
+    entry.writeUInt16LE(1, 4) // colour planes
+    entry.writeUInt16LE(32, 6) // bits per pixel
+    entry.writeUInt32LE(image.length, 8)
+    entry.writeUInt32LE(offset, 12)
+    offset += image.length
+    return entry
+  })
+  return Buffer.concat([header, ...entries, ...images])
+}
+
+async function render(size: number, padding: number) {
+  const page = await browser.newPage({
+    viewport: { width: size, height: size },
+  })
+  await page.setContent(
+    `<body style="margin:0">${markSvg({ theme: "dark", background: COLORS.ink, padding, size })}</body>`
+  )
+  const image = await page.locator("svg").screenshot()
+  await page.close()
+  return image
+}
+
 const browser = await chromium.launch()
 try {
+  const icons = await Promise.all(ICO_SIZES.map((size) => render(size, 0.08)))
+  writeFileSync(resolve(PUBLIC, "favicon.ico"), ico(icons, ICO_SIZES))
+
   await Promise.all(
     ICONS.map(async ([file, size]) => {
-      const page = await browser.newPage({
-        viewport: { width: size, height: size },
-      })
-      await page.setContent(
-        `<body style="margin:0">${markSvg({ theme: "dark", background: COLORS.ink, padding: 0.18, size })}</body>`
-      )
-      await page.locator("svg").screenshot({ path: resolve(PUBLIC, file) })
+      writeFileSync(resolve(PUBLIC, file), await render(size, 0.18))
     })
   )
 
