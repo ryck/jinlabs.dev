@@ -125,6 +125,15 @@ test("the copyright line shows the company details on hover", async ({
   await expect(details).toContainText("17 Jolly Mews, London, SW16 5FP")
 })
 
+test("the company details are in the prerendered HTML", async ({ request }) => {
+  // Not only in the popover, which is drawn only when opened
+  const html = await (await request.get("/")).text()
+  const text = html.replace(/<script[\s\S]*?<\/script>/g, "")
+  expect(text).toContain("Registered in England and Wales")
+  expect(text).toContain("company No. 07928306")
+  expect(text).toContain("17 Jolly Mews, London, SW16 5FP")
+})
+
 test("bubbles with a 人 rise in the flask", async ({ page }) => {
   await page.goto("/")
   // The first may take a few seconds: births are random, after the intro

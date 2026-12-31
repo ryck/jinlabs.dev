@@ -40,7 +40,10 @@ export function SiteFooter() {
               aria-hidden
               className="inline-block fill-primary align-[-0.1em] text-primary group-hover:animate-heartbeat"
             />
-            <span className="sr-only">love</span> by{" "}
+            <span className="sr-only">
+              {` Registered in ${site.company.registeredIn}, company No. ${site.company.number}. Registered office: ${registeredOffice}.`}
+            </span>{" "}
+            by{" "}
             <a
               href="https://ryck.dev"
               target="_blank"
@@ -89,6 +92,17 @@ export function SiteFooter() {
               <p>{registeredOffice}</p>
             </PopoverContent>
           </Popover>
+          {/*
+            The same details as text, out of sight: the popover is drawn
+            only when opened, so without this they would be missing from the
+            prerendered page, for search engines and for screen readers
+            that read the page through
+          */}
+          <span className="sr-only">
+            {" "}
+            Registered in {site.company.registeredIn}, company No.{" "}
+            {site.company.number}. Registered office: {registeredOffice}.
+          </span>
           {/*
             The rest of the company's h-card, not shown: its name (the
             wordmark is lowercase), logo, and registered office (the popover
