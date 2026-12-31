@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router"
+import { HomeIcon } from "lucide-react"
 
 import { buttonVariants } from "@/components/ui/button"
 
@@ -19,7 +20,8 @@ export function NotFound() {
         </p>
         {/* `buttonVariants` on a link: it navigates, so it stays a real link. */}
         <Link to="/" className={`mt-8 ${buttonVariants({ size: "sm" })}`}>
-          Go home
+          <HomeIcon aria-hidden />
+          Home
         </Link>
       </main>
     </SiteShell>
